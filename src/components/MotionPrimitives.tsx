@@ -14,23 +14,18 @@ interface MaskedLineProps {
 }
 
 /**
- * Kinetic masked baseline typography reveal (Apple Replay '25 optical glide)
+ * Pure GPU-compositor masked baseline typography reveal (runs off main thread —
+ * never stalls during MP3 track switches or heavy image paints).
  */
 export function MaskedLine({ children, delay = 0, className = '' }: MaskedLineProps) {
   return (
     <span className={`block overflow-hidden py-[0.08em] -my-[0.08em] ${className}`}>
-      <motion.span
-        className="block"
-        initial={{ y: '108%', opacity: 0.001 }}
-        animate={{ y: '0%', opacity: 1 }}
-        transition={{
-          duration: 0.52,
-          delay,
-          ease: APPLE_EASE,
-        }}
+      <span
+        style={delay > 0 ? { animationDelay: `${Math.round(delay * 1000)}ms` } : undefined}
+        className="replay-mask-reveal block"
       >
         {children}
-      </motion.span>
+      </span>
     </span>
   );
 }
@@ -108,9 +103,10 @@ export interface ReplayColorFieldProps {
 }
 
 /**
- * Persistent 2-layer Apple Music Replay '25 fluid color field:
- * Stays mounted across slides so GPU texture surfaces are never torn down
- * and re-uploaded mid-swipe, preserving identical luminous aesthetics at 60fps.
+ * Persistent ultra-lightweight Apple Music Replay '25 color field:
+ * Keeps the animated light-streak layer completely static in gradient definition
+ * (never re-rasterizes its GPU surface between slides!) while smoothly updating
+ * the base color + dual blooms on a single flat non-animated layer.
  */
 export function ReplayColorField({
   visible = true,
@@ -122,68 +118,47 @@ export function ReplayColorField({
   bottomBand = false,
   streakStyle = 'vivid',
 }: ReplayColorFieldProps) {
-  const isMetallic = streakStyle === 'metallic';
-  const aTop = isMetallic ? 0.22 : streakStyle === 'vivid' ? 0.15 : 0.09;
-  const aMid = isMetallic ? 0.28 : streakStyle === 'vivid' ? 0.19 : 0.12;
-  const aLow = isMetallic ? 0.18 : streakStyle === 'vivid' ? 0.13 : 0.08;
+  const streakOpacity =
+    streakStyle === 'metallic' ? 1 : streakStyle === 'vivid' ? 0.78 : 0.48;
 
-  const bloomLayers: string[] = [];
+  const layers: string[] = [];
+  if (bottomBand) {
+    layers.push(
+      'linear-gradient(to top, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 15%, transparent 32%)'
+    );
+  }
   if (bloomColor) {
-    bloomLayers.push(
+    layers.push(
       `radial-gradient(circle at ${bloomPosition}, ${bloomColor} 0%, transparent 58%)`
     );
   }
   if (secondaryBloomColor) {
-    bloomLayers.push(
+    layers.push(
       `radial-gradient(circle at ${secondaryBloomPosition}, ${secondaryBloomColor} 0%, transparent 56%)`
     );
   }
-
-  const streakGradient = `linear-gradient(180deg,
-    transparent 4%,
-    rgba(255,255,255,${aTop}) 19%,
-    transparent 33%,
-    rgba(255,255,255,${aMid}) 49%,
-    transparent 65%,
-    rgba(255,255,255,${aLow}) 77%,
-    transparent 90%
-  )`;
+  layers.push(background);
 
   return (
     <div
       aria-hidden="true"
       style={{
-        background,
+        backgroundImage: layers.join(', '),
         opacity: visible ? 1 : 0,
         contain: 'strict',
-        transition: 'opacity 220ms ease',
+        transition: 'opacity 180ms ease',
       }}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* Single persistent dual-bloom GPU layer */}
-      {bloomLayers.length > 0 && (
-        <div
-          style={{ backgroundImage: bloomLayers.join(', ') }}
-          className="replay-bloom absolute -inset-6"
-        />
-      )}
-
-      {/* Single persistent multi-band horizontal light-streak GPU layer */}
+      {/* Single constant-texture GPU streak layer (only opacity changes — zero texture re-rasterization!) */}
       <div
-        style={{ backgroundImage: streakGradient }}
+        style={{
+          opacity: streakOpacity,
+          backgroundImage:
+            'linear-gradient(180deg, transparent 4%, rgba(255,255,255,0.22) 19%, transparent 33%, rgba(255,255,255,0.28) 49%, transparent 65%, rgba(255,255,255,0.18) 77%, transparent 90%)',
+        }}
         className="replay-streak-band absolute inset-x-[-18%] inset-y-0"
       />
-
-      {/* Soft glossy horizontal mist band near the bottom controls */}
-      {bottomBand && (
-        <div
-          style={{
-            background:
-              'linear-gradient(to top, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 15%, transparent 32%)',
-          }}
-          className="absolute inset-0"
-        />
-      )}
     </div>
   );
 }
@@ -194,24 +169,21 @@ interface ReplayHorizontalSweepProps {
 }
 
 /**
- * Clean, dynamic GPU-only specular Shine Swipe gliding diagonally across cards & photos.
+ * Pure GPU-compositor diagonal specular Shine Swipe (zero main-thread JS frames).
  */
 export function ReplayHorizontalSweep({
   delay = 0.08,
   className = '',
 }: ReplayHorizontalSweepProps) {
   return (
-    <motion.div
+    <div
       aria-hidden="true"
-      initial={{ x: '-135%', opacity: 0.9 }}
-      animate={{ x: '165%', opacity: 0 }}
-      transition={{ duration: 0.82, delay, ease: REPLAY_SWEEP_EASE }}
       style={{
+        animationDelay: `${Math.round(delay * 1000)}ms`,
         background:
           'linear-gradient(108deg, transparent 0%, rgba(255,255,255,0.06) 28%, rgba(255,255,255,0.36) 46%, rgba(255,255,255,0.52) 51%, rgba(255,255,255,0.2) 60%, transparent 82%)',
-        willChange: 'transform, opacity',
       }}
-      className={`pointer-events-none absolute -inset-y-6 left-0 w-[85%] z-20 ${className}`}
+      className={`replay-shine-swipe pointer-events-none absolute -inset-y-6 left-0 w-[85%] z-20 ${className}`}
     />
   );
 }

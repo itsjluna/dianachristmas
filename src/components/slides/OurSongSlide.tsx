@@ -23,7 +23,7 @@ export function OurSongSlide({ song, music }: OurSongSlideProps) {
           src={song.coverSrc}
           alt=""
           decoding="async"
-          className="h-full w-full object-cover scale-125 blur-[36px] saturate-[1.35] brightness-[0.65] transform-gpu select-none"
+          className="h-full w-full object-cover scale-125 blur-[24px] saturate-[1.35] brightness-[0.65] transform-gpu select-none"
         />
         {/* Subtle horizontal light-streak reflection over blurred cover */}
         <div

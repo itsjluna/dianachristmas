@@ -317,7 +317,7 @@ export function useSlideAudio(
       }
       prefetchedSrcRef.current = cleanNext;
       prefetchAudioRef.current.src = toSafeAudioUrl(cleanNext);
-    }, 380);
+    }, 900);
 
     return () => window.clearTimeout(timer);
   }, [nextTrackSrc]);
