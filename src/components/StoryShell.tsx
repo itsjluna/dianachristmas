@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock, Pencil, RotateCcw, Share, Volume2, VolumeX } from 'lucide-react';
 import type { SlideId, WrappedConfig } from '../data/wrappedData';
-import { useSlideAudio } from '../hooks/useSlideAudio';
+import { useAudioState } from '../hooks/useSlideAudio';
+import { audioEngine } from '../utils/audioEngine';
 import { isVideoSrc } from '../utils/media';
 import { ReplayColorField, type StreakStyle } from './MotionPrimitives';
 import type { LightboxItem } from './LightboxModal';
@@ -344,6 +345,99 @@ function getSlideImageSrcs(id: SlideId, data: WrappedConfig): string[] {
   }
 }
 
+// Isolated subscribers so audio state changes NEVER re-render StoryShell or any non-audio slide!
+const AudioCornerButton = memo(function AudioCornerButton({
+  isVideoSlide,
+  videoMuted,
+  videoAudioPlaying,
+  activeTrackSrc,
+  activeStartSec,
+  onToggleVideoMute,
+}: {
+  isVideoSlide: boolean;
+  videoMuted: boolean;
+  videoAudioPlaying: boolean;
+  activeTrackSrc: string | undefined;
+  activeStartSec: number;
+  onToggleVideoMute: () => void;
+}) {
+  const music = useAudioState(activeTrackSrc, activeStartSec);
+  const showWave = isVideoSlide ? videoAudioPlaying && !videoMuted : music.isPlaying;
+  const showSpeaker = isVideoSlide ? !videoMuted : music.audioAvailable;
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (isVideoSlide) {
+          onToggleVideoMute();
+        } else {
+          music.togglePlay();
+        }
+      }}
+      aria-label={
+        isVideoSlide
+          ? videoMuted
+            ? 'Unmute video'
+            : 'Mute video'
+          : music.isPlaying
+            ? 'Mute audio'
+            : 'Play audio'
+      }
+      title={
+        isVideoSlide
+          ? videoMuted
+            ? 'Unmute video sound'
+            : 'Mute video sound'
+          : music.audioAvailable
+            ? music.isPlaying
+              ? 'Pause music'
+              : 'Play music'
+            : `Drop MP3 at ${music.currentTrackSrc ?? '/media/audio/intro.mp3'}`
+      }
+      className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full replay-icon-btn text-white transition active:scale-92 cursor-pointer"
+    >
+      {showWave ? (
+        <span className="flex h-3 items-end gap-[2px]">
+          <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0s' }} />
+          <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.2s' }} />
+          <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.35s' }} />
+        </span>
+      ) : showSpeaker ? (
+        <Volume2 className="h-4 w-4" />
+      ) : (
+        <VolumeX className="h-4 w-4 opacity-80" />
+      )}
+    </button>
+  );
+});
+
+const ConnectedOurSongSlide = memo(function ConnectedOurSongSlide({
+  song,
+  activeTrackSrc,
+  activeStartSec,
+}: {
+  song: WrappedConfig['songs']['chihiro'];
+  activeTrackSrc: string | undefined;
+  activeStartSec: number;
+}) {
+  const music = useAudioState(activeTrackSrc, activeStartSec);
+  return <OurSongSlide song={song} music={music} />;
+});
+
+const ConnectedChristmasSongsSlide = memo(function ConnectedChristmasSongsSlide({
+  data,
+  activeTrackSrc,
+  activeStartSec,
+}: {
+  data: WrappedConfig['christmasSongs'];
+  activeTrackSrc: string | undefined;
+  activeStartSec: number;
+}) {
+  const music = useAudioState(activeTrackSrc, activeStartSec);
+  return <ChristmasSongsSlide data={data} music={music} />;
+});
+
 export function StoryShell({
   data,
   onUpdateData,
@@ -386,19 +480,38 @@ export function StoryShell({
   const isFullscreenVideoOpen = Boolean(lightboxItem && isVideoSrc(lightboxItem.src));
   const activeTrackSrc = data.slideAudio[activeMeta.id];
   const activeStartSec = data.slideAudioStart?.[activeMeta.id] ?? 0;
-  const music = useSlideAudio(
-    activeTrackSrc,
-    data.defaultAudioSrc,
-    isVideoSlide || isFullscreenVideoOpen,
-    activeStartSec
-  );
+  const nextSlideMeta = slides[currentIndex + 1];
+  const nextTrackSrc = nextSlideMeta ? data.slideAudio[nextSlideMeta.id] : undefined;
+  const suppressAudio = isVideoSlide || isFullscreenVideoOpen;
+
+  // Imperatively sync slide audio context without subscribing StoryShell to audio re-renders!
+  useEffect(() => {
+    audioEngine.syncSlideContext(
+      activeTrackSrc,
+      data.defaultAudioSrc,
+      suppressAudio,
+      activeStartSec
+    );
+  }, [activeTrackSrc, data.defaultAudioSrc, suppressAudio, activeStartSec]);
+
+  // Quietly warm the upcoming slide's lean 128kbps MP3 into local RAM Blob cache
+  useEffect(() => {
+    if (!nextTrackSrc) return;
+    const timer = window.setTimeout(() => {
+      audioEngine.warmTrack(nextTrackSrc);
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      audioEngine.abortWarm(nextTrackSrc);
+    };
+  }, [nextTrackSrc]);
 
   useEffect(() => {
     if (autoStartAudio && !startedFromUnlockRef.current) {
       startedFromUnlockRef.current = true;
-      music.startPlayback();
+      audioEngine.startPlayback();
     }
-  }, [autoStartAudio, music]);
+  }, [autoStartAudio]);
 
   const goToSlide = useCallback(
     (nextIndex: number) => {
@@ -412,13 +525,13 @@ export function StoryShell({
         setActiveChapterPhotoIndex(0);
         setPartnersRevealed(false);
       }
-      music.playTrackImmediately(
+      audioEngine.requestTrack(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
         nextIsVideo,
         nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
       );
     },
-    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, music]
+    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart]
   );
 
   const goNext = useCallback(() => {
@@ -431,15 +544,15 @@ export function StoryShell({
       setCurrentIndex(nextIdx);
       setActiveChapterPhotoIndex(0);
       setPartnersRevealed(false);
-      music.playTrackImmediately(
+      audioEngine.requestTrack(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
         nextIsVideo,
         nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
       );
     } else if (!isVideoSlide) {
-      music.startPlayback();
+      audioEngine.startPlayback();
     }
-  }, [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, music, isVideoSlide]);
+  }, [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) {
@@ -451,15 +564,15 @@ export function StoryShell({
       setCurrentIndex(prevIdx);
       setActiveChapterPhotoIndex(0);
       setPartnersRevealed(false);
-      music.playTrackImmediately(
+      audioEngine.requestTrack(
         prevSlideId ? data.slideAudio[prevSlideId] : undefined,
         prevIsVideo,
         prevSlideId ? (data.slideAudioStart?.[prevSlideId] ?? 0) : 0
       );
     } else if (!isVideoSlide) {
-      music.startPlayback();
+      audioEngine.startPlayback();
     }
-  }, [currentIndex, slides, data.slideAudio, data.slideAudioStart, music, isVideoSlide]);
+  }, [currentIndex, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]);
 
   // Gently warm all slide images once in staggered idle ticks after mount
   // (zero image preload work ever competes with slide transitions!)
@@ -530,7 +643,7 @@ export function StoryShell({
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     if (currentIndex === 0) {
-      music.startPlayback();
+      audioEngine.startPlayback();
       goNext();
     } else if (clickX < rect.width * 0.5) {
       goPrev();
@@ -626,7 +739,7 @@ export function StoryShell({
       const rect = e.currentTarget.getBoundingClientRect();
       const tapX = e.clientX - rect.left;
       if (currentIndex === 0) {
-        music.startPlayback();
+        audioEngine.startPlayback();
         goNext();
       } else if (tapX < rect.width * 0.5) {
         goPrev();
@@ -648,10 +761,11 @@ export function StoryShell({
   };
 
   const handleIntroStart = useCallback(() => {
-    music.startPlayback();
+    audioEngine.startPlayback();
     goNext();
-  }, [music, goNext]);
+  }, [goNext]);
 
+  const handleToggleVideoMute = useCallback(() => setVideoMuted((prev) => !prev), []);
   const handleUnmuteVideo = useCallback(() => setVideoMuted(false), []);
   const handleOpenLetter = useCallback(() => setLetterOpened(true), []);
   const handleCloseLetter = useCallback(() => setLetterOpened(false), []);
@@ -663,7 +777,7 @@ export function StoryShell({
         return (
           <IntroSlide
             data={data}
-            audioAvailable={music.audioAvailable}
+            audioAvailable
             onStart={handleIntroStart}
           />
         );
@@ -697,7 +811,13 @@ export function StoryShell({
       case 'almost-kissed':
         return <AlmostKissedSlide data={data.almostKissed} />;
       case 'chihiro':
-        return <OurSongSlide song={data.songs.chihiro} music={music} />;
+        return (
+          <ConnectedOurSongSlide
+            song={data.songs.chihiro}
+            activeTrackSrc={activeTrackSrc}
+            activeStartSec={activeStartSec}
+          />
+        );
       case 'partners-in-crime':
         return (
           <PartnersInCrimeSlide
@@ -715,7 +835,13 @@ export function StoryShell({
           />
         );
       case 'jellyfish':
-        return <OurSongSlide song={data.songs.jellyfish} music={music} />;
+        return (
+          <ConnectedOurSongSlide
+            song={data.songs.jellyfish}
+            activeTrackSrc={activeTrackSrc}
+            activeStartSec={activeStartSec}
+          />
+        );
       case 'week-4':
         return (
           <MonthChapterSlide
@@ -761,7 +887,13 @@ export function StoryShell({
           />
         );
       case 'christmas-songs':
-        return <ChristmasSongsSlide data={data.christmasSongs} music={music} />;
+        return (
+          <ConnectedChristmasSongsSlide
+            data={data.christmasSongs}
+            activeTrackSrc={activeTrackSrc}
+            activeStartSec={activeStartSec}
+          />
+        );
       case 'gift-1':
         return (
           <IllustrationGiftSlide
@@ -986,55 +1118,20 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Authentic Apple Music Replay '25 Symmetric Bottom Corner Pills (Volume left, Replay right) */}
+        {/* Authentic Apple Music Replay '25 Symmetric Bottom Corner Pills (Volume left, Share + Replay right) */}
         <div
           data-interactive="true"
           onClick={(e) => e.stopPropagation()}
           className="pointer-events-none absolute inset-x-5 bottom-[calc(0.95rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between"
         >
-          <button
-            type="button"
-            onClick={() => {
-              if (isVideoSlide) {
-                setVideoMuted((prev) => !prev);
-              } else {
-                music.togglePlay();
-              }
-            }}
-            aria-label={
-              isVideoSlide
-                ? videoMuted
-                  ? 'Unmute video'
-                  : 'Mute video'
-                : music.isPlaying
-                  ? 'Mute audio'
-                  : 'Play audio'
-            }
-            title={
-              isVideoSlide
-                ? videoMuted
-                  ? 'Unmute video sound'
-                  : 'Mute video sound'
-                : music.audioAvailable
-                  ? music.isPlaying
-                    ? 'Pause music'
-                    : 'Play music'
-                  : `Drop MP3 at ${music.currentTrackSrc ?? '/media/audio/intro.mp3'}`
-            }
-            className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full replay-icon-btn text-white transition active:scale-92 cursor-pointer"
-          >
-            {(isVideoSlide ? videoAudioPlaying && !videoMuted : music.isPlaying) ? (
-              <span className="flex h-3 items-end gap-[2px]">
-                <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0s' }} />
-                <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.2s' }} />
-                <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.35s' }} />
-              </span>
-            ) : (isVideoSlide ? !videoMuted : music.audioAvailable) ? (
-              <Volume2 className="h-4 w-4" />
-            ) : (
-              <VolumeX className="h-4 w-4 opacity-80" />
-            )}
-          </button>
+          <AudioCornerButton
+            isVideoSlide={isVideoSlide}
+            videoMuted={videoMuted}
+            videoAudioPlaying={videoAudioPlaying}
+            activeTrackSrc={activeTrackSrc}
+            activeStartSec={activeStartSec}
+            onToggleVideoMute={handleToggleVideoMute}
+          />
 
           <div className="pointer-events-auto flex items-center gap-2">
             <button
@@ -1095,7 +1192,7 @@ export function StoryShell({
             data={data}
             onChange={onUpdateData}
             onReset={onResetData}
-            onPreviewAudioStart={(sec) => music.seekTo(sec)}
+            onPreviewAudioStart={(sec) => audioEngine.seekTo(sec)}
             onClose={() => setEditorOpen(false)}
           />
         )}
