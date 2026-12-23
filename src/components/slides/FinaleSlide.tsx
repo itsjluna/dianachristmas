@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import {
   APPLE_EASE,
@@ -12,7 +13,7 @@ interface FinaleSlideProps {
   onJumpToSlide: (slideIndex: number) => void;
 }
 
-export function FinaleSlide({ data, onJumpToSlide }: FinaleSlideProps) {
+export const FinaleSlide = memo(function FinaleSlide({ data, onJumpToSlide }: FinaleSlideProps) {
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.65rem+env(safe-area-inset-bottom))]">
       {/* Full-bleed cover photo underneath with vibrant warm Replay wash */}
@@ -122,4 +123,4 @@ export function FinaleSlide({ data, onJumpToSlide }: FinaleSlideProps) {
       </div>
     </div>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import {
   APPLE_EASE,
@@ -11,7 +12,7 @@ interface HeartCareSlideProps {
   moment: HeartCareMoment;
 }
 
-export function HeartCareSlide({ moment }: HeartCareSlideProps) {
+export const HeartCareSlide = memo(function HeartCareSlide({ moment }: HeartCareSlideProps) {
   const hasBgPhoto = Boolean(moment.optionalPhotoSrc);
 
   return (
@@ -80,4 +81,4 @@ export function HeartCareSlide({ moment }: HeartCareSlideProps) {
       </motion.p>
     </div>
   );
-}
+});

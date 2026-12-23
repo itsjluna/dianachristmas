@@ -80,6 +80,14 @@
   background: rgba(255, 255, 255, 0.34);
 }
 
+/* Prevent expensive per-frame backdrop-filter framebuffer readbacks inside animating slides on touch GPUs */
+@media (hover: none) and (pointer: coarse) {
+  .replay-stage-blur-guard [class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
 /* Subtle slow Ken-Burns drift on full-bleed cover photos */
 @keyframes replayKenBurns {
   0% {

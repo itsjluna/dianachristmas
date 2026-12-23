@@ -17,8 +17,11 @@ export interface MusicController {
 }
 
 const TARGET_VOLUME = 0.7;
-// Runs strictly after the 230ms slide swipe settles — zero audio calls during swipe!
-const SWIPE_HANDOFF_MS = 280;
+// Clean runway past the 230ms mobile slide glide so MediaCodec init never collides with swipe frames
+const SWIPE_HANDOFF_MS = 320;
+const IS_IOS =
+  typeof navigator !== 'undefined' &&
+  /iPad|iPhone|iPod/.test(navigator.userAgent);
 
 function toSafeAudioUrl(rawPath: string): string {
   return rawPath
@@ -79,14 +82,13 @@ export function useSlideAudio(
   const gentleFadeIn = useCallback(
     (audio: HTMLAudioElement) => {
       clearFades();
-      audio.volume = 0.25;
+      // iOS Safari ignores HTMLAudioElement.volume (always 1.0) — skip useless IPC calls on iPhone/iPad
+      if (IS_IOS) return;
+      audio.volume = 0.3;
       const t1 = window.setTimeout(() => {
-        if (!audio.paused) audio.volume = 0.5;
-      }, 95);
-      const t2 = window.setTimeout(() => {
         if (!audio.paused) audio.volume = TARGET_VOLUME;
-      }, 190);
-      fadeTimersRef.current = [t1, t2];
+      }, 140);
+      fadeTimersRef.current = [t1];
     },
     [clearFades]
   );
@@ -118,7 +120,8 @@ export function useSlideAudio(
     if (!audioRef.current) {
       const el = document.createElement('audio');
       el.loop = true;
-      el.preload = 'auto';
+      // 'metadata' avoids greedy multi-MB mobile download bursts while still streaming smoothly on play()
+      el.preload = 'metadata';
       el.volume = TARGET_VOLUME;
       el.setAttribute('playsinline', 'true');
 

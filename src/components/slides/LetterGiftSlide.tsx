@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import {
@@ -18,7 +19,7 @@ interface LetterGiftSlideProps {
 
 const LETTER_WRAP_TEXTURE = '/media/illustrations/gift-wrap-3.jpg';
 
-export function LetterGiftSlide({
+export const LetterGiftSlide = memo(function LetterGiftSlide({
   letter,
   recipientName,
   isOpened,
@@ -174,4 +175,4 @@ export function LetterGiftSlide({
       </div>
     </div>
   );
-}
+});

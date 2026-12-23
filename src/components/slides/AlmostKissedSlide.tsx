@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { APPLE_EASE, MaskedLine, REPLAY_SWEEP_EASE } from '../MotionPrimitives';
 import type { WrappedConfig } from '../../data/wrappedData';
@@ -6,7 +7,7 @@ interface AlmostKissedSlideProps {
   data: WrappedConfig['almostKissed'];
 }
 
-export function AlmostKissedSlide({ data }: AlmostKissedSlideProps) {
+export const AlmostKissedSlide = memo(function AlmostKissedSlide({ data }: AlmostKissedSlideProps) {
   return (
     <div className="relative flex h-full w-full flex-col justify-between px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.35rem+env(safe-area-inset-bottom))]">
       {/* Left-aligned Replay header */}
@@ -67,4 +68,4 @@ export function AlmostKissedSlide({ data }: AlmostKissedSlideProps) {
       </motion.p>
     </div>
   );
-}
+});

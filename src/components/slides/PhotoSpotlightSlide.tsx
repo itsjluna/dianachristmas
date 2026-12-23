@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Expand } from 'lucide-react';
 import {
@@ -15,7 +16,7 @@ interface PhotoSpotlightSlideProps {
   onOpenLightbox: (item: LightboxItem) => void;
 }
 
-export function PhotoSpotlightSlide({
+export const PhotoSpotlightSlide = memo(function PhotoSpotlightSlide({
   spotlight,
   fullBleed = false,
   onOpenLightbox,
@@ -162,4 +163,4 @@ export function PhotoSpotlightSlide({
       </div>
     </div>
   );
-}
+});

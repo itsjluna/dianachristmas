@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Expand, Repeat2 } from 'lucide-react';
 import {
@@ -16,7 +16,7 @@ interface PartnersInCrimeSlideProps {
   onOpenLightbox: (item: LightboxItem) => void;
 }
 
-export function PartnersInCrimeSlide({
+export const PartnersInCrimeSlide = memo(function PartnersInCrimeSlide({
   data,
   onRevealedChange,
   onOpenLightbox,
@@ -135,4 +135,4 @@ export function PartnersInCrimeSlide({
       </div>
     </div>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Expand } from 'lucide-react';
 import {
@@ -14,7 +15,7 @@ interface VisionSlideProps {
   onOpenLightbox: (item: LightboxItem) => void;
 }
 
-export function VisionSlide({ data, onOpenLightbox }: VisionSlideProps) {
+export const VisionSlide = memo(function VisionSlide({ data, onOpenLightbox }: VisionSlideProps) {
   return (
     <div className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-black">
       {/* Fullscreen edge-to-edge picture space with Replay horizontal settle */}
@@ -89,4 +90,4 @@ export function VisionSlide({ data, onOpenLightbox }: VisionSlideProps) {
       </div>
     </div>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import {
@@ -13,7 +14,7 @@ interface IchigoIchieSlideProps {
   onReplay: () => void;
 }
 
-export function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
+export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.65rem+env(safe-area-inset-bottom))]">
       {/* Full-size background image */}
@@ -105,4 +106,4 @@ export function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
       </div>
     </div>
   );
-}
+});

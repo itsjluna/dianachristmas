@@ -647,6 +647,16 @@ export function StoryShell({
     }
   };
 
+  const handleIntroStart = useCallback(() => {
+    music.startPlayback();
+    goNext();
+  }, [music, goNext]);
+
+  const handleUnmuteVideo = useCallback(() => setVideoMuted(false), []);
+  const handleOpenLetter = useCallback(() => setLetterOpened(true), []);
+  const handleCloseLetter = useCallback(() => setLetterOpened(false), []);
+  const handleReplayFromStart = useCallback(() => goToSlide(0), [goToSlide]);
+
   const renderSlide = () => {
     switch (activeMeta.id) {
       case 'intro':
@@ -654,10 +664,7 @@ export function StoryShell({
           <IntroSlide
             data={data}
             audioAvailable={music.audioAvailable}
-            onStart={() => {
-              music.startPlayback();
-              goNext();
-            }}
+            onStart={handleIntroStart}
           />
         );
       case 'stats':
@@ -731,7 +738,7 @@ export function StoryShell({
           <VideoMomentSlide
             moment={data.videoMoment}
             isMuted={videoMuted}
-            onUnmuteRequest={() => setVideoMuted(false)}
+            onUnmuteRequest={handleUnmuteVideo}
             onPlayingStateChange={setVideoAudioPlaying}
           />
         );
@@ -801,8 +808,8 @@ export function StoryShell({
             letter={data.letter}
             recipientName={data.recipientName}
             isOpened={letterOpened}
-            onOpen={() => setLetterOpened(true)}
-            onCloseEnvelope={() => setLetterOpened(false)}
+            onOpen={handleOpenLetter}
+            onCloseEnvelope={handleCloseLetter}
           />
         );
       case 'vision':
@@ -816,7 +823,7 @@ export function StoryShell({
         return (
           <IchigoIchieSlide
             closing={data.ichigoIchie}
-            onReplay={() => goToSlide(0)}
+            onReplay={handleReplayFromStart}
           />
         );
     }
@@ -960,10 +967,10 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Pure GPU-Compositor Horizontal Swipe Slide Stage (Zero JS frame stalls, zero zombie exit slide!) */}
+        {/* Pure GPU-Compositor Horizontal Swipe Slide Stage (Zero JS frame stalls, zero mobile backdrop-blur stalls) */}
         <div
           ref={stageTrackRef}
-          className="relative z-20 h-full w-full will-change-transform"
+          className="replay-stage-blur-guard relative z-20 h-full w-full will-change-transform"
         >
           <div
             key={activeMeta.id}
