@@ -24,7 +24,7 @@ export function MaskedLine({ children, delay = 0, className = '' }: MaskedLinePr
         initial={{ y: '108%', opacity: 0.001 }}
         animate={{ y: '0%', opacity: 1 }}
         transition={{
-          duration: 0.58,
+          duration: 0.52,
           delay,
           ease: APPLE_EASE,
         }}
@@ -57,7 +57,7 @@ export function RollingNumber({ value, delay = 0.1, className = '' }: RollingNum
               key={`${idx}-${char}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.52, delay: delay + idx * 0.05, ease: APPLE_EASE }}
+              transition={{ duration: 0.48, delay: delay + idx * 0.05, ease: APPLE_EASE }}
               className="inline-block"
             >
               {char}
@@ -76,7 +76,7 @@ export function RollingNumber({ value, delay = 0.1, className = '' }: RollingNum
               initial={{ y: '0%' }}
               animate={{ y: `-${digit * 10}%` }}
               transition={{
-                duration: 0.9 + idx * 0.1,
+                duration: 0.85 + idx * 0.1,
                 delay: delay + idx * 0.05,
                 ease: REPLAY_SWEEP_EASE,
               }}
@@ -97,6 +97,7 @@ export function RollingNumber({ value, delay = 0.1, className = '' }: RollingNum
 export type StreakStyle = 'soft' | 'metallic' | 'vivid';
 
 export interface ReplayColorFieldProps {
+  visible?: boolean;
   background: string;
   bloomColor?: string;
   bloomPosition?: string;
@@ -107,11 +108,12 @@ export interface ReplayColorFieldProps {
 }
 
 /**
- * Authentic Apple Music Replay '25 luminous fluid color field (GPU-optimized):
- * Smooth multi-stop gradients replace heavy runtime filter:blur passes so
- * transitions stay 60fps while preserving the exact soft refracted ribbon aesthetic.
+ * Persistent 2-layer Apple Music Replay '25 fluid color field:
+ * Stays mounted across slides so GPU texture surfaces are never torn down
+ * and re-uploaded mid-swipe, preserving identical luminous aesthetics at 60fps.
  */
 export function ReplayColorField({
+  visible = true,
   background,
   bloomColor,
   bloomPosition = '18% 36%',
@@ -121,57 +123,55 @@ export function ReplayColorField({
   streakStyle = 'vivid',
 }: ReplayColorFieldProps) {
   const isMetallic = streakStyle === 'metallic';
-  const streakAlphaTop = isMetallic ? 0.24 : streakStyle === 'vivid' ? 0.16 : 0.1;
-  const streakAlphaMid = isMetallic ? 0.3 : streakStyle === 'vivid' ? 0.2 : 0.12;
-  const streakAlphaLow = isMetallic ? 0.2 : streakStyle === 'vivid' ? 0.14 : 0.08;
+  const aTop = isMetallic ? 0.22 : streakStyle === 'vivid' ? 0.15 : 0.09;
+  const aMid = isMetallic ? 0.28 : streakStyle === 'vivid' ? 0.19 : 0.12;
+  const aLow = isMetallic ? 0.18 : streakStyle === 'vivid' ? 0.13 : 0.08;
+
+  const bloomLayers: string[] = [];
+  if (bloomColor) {
+    bloomLayers.push(
+      `radial-gradient(circle at ${bloomPosition}, ${bloomColor} 0%, transparent 58%)`
+    );
+  }
+  if (secondaryBloomColor) {
+    bloomLayers.push(
+      `radial-gradient(circle at ${secondaryBloomPosition}, ${secondaryBloomColor} 0%, transparent 56%)`
+    );
+  }
+
+  const streakGradient = `linear-gradient(180deg,
+    transparent 4%,
+    rgba(255,255,255,${aTop}) 19%,
+    transparent 33%,
+    rgba(255,255,255,${aMid}) 49%,
+    transparent 65%,
+    rgba(255,255,255,${aLow}) 77%,
+    transparent 90%
+  )`;
 
   return (
-    <motion.div
+    <div
       aria-hidden="true"
-      initial={{ opacity: 0.3 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.45, ease: APPLE_EASE }}
-      style={{ background, contain: 'strict' }}
+      style={{
+        background,
+        opacity: visible ? 1 : 0,
+        contain: 'strict',
+        transition: 'opacity 220ms ease',
+      }}
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* Primary drifting chromatic bloom */}
-      {bloomColor && (
+      {/* Single persistent dual-bloom GPU layer */}
+      {bloomLayers.length > 0 && (
         <div
-          style={{
-            background: `radial-gradient(circle at ${bloomPosition}, ${bloomColor} 0%, transparent 58%)`,
-          }}
+          style={{ backgroundImage: bloomLayers.join(', ') }}
           className="replay-bloom absolute -inset-6"
         />
       )}
 
-      {/* Secondary counter-drifting depth bloom */}
-      {secondaryBloomColor && (
-        <div
-          style={{
-            background: `radial-gradient(circle at ${secondaryBloomPosition}, ${secondaryBloomColor} 0%, transparent 56%)`,
-          }}
-          className="replay-bloom-reverse absolute -inset-6"
-        />
-      )}
-
-      {/* GPU-friendly soft horizontal light-streak ribbons (zero runtime blur filter) */}
+      {/* Single persistent multi-band horizontal light-streak GPU layer */}
       <div
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, rgba(255,255,255,${streakAlphaTop * 0.4}) 18%, rgba(255,255,255,${streakAlphaTop}) 34%, rgba(255,255,255,${streakAlphaTop * 0.35}) 54%, transparent 100%)`,
-        }}
-        className="replay-streak-band absolute inset-x-[-18%] top-[4%] h-[42%]"
-      />
-      <div
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, rgba(255,255,255,${streakAlphaMid * 0.45}) 25%, rgba(255,255,255,${streakAlphaMid}) 48%, rgba(255,255,255,${streakAlphaMid * 0.35}) 72%, transparent 100%)`,
-        }}
-        className="replay-streak-band-alt absolute inset-x-[-20%] top-[34%] h-[34%]"
-      />
-      <div
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, rgba(255,255,255,${streakAlphaLow}) 48%, transparent 100%)`,
-        }}
-        className="replay-streak-band absolute inset-x-[-16%] bottom-[10%] h-[28%]"
+        style={{ backgroundImage: streakGradient }}
+        className="replay-streak-band absolute inset-x-[-18%] inset-y-0"
       />
 
       {/* Soft glossy horizontal mist band near the bottom controls */}
@@ -184,7 +184,7 @@ export function ReplayColorField({
           className="absolute inset-0"
         />
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -195,7 +195,6 @@ interface ReplayHorizontalSweepProps {
 
 /**
  * Clean, dynamic GPU-only specular Shine Swipe gliding diagonally across cards & photos.
- * Zero blur filter so it runs at a locked 60fps on every card enter and photo swap.
  */
 export function ReplayHorizontalSweep({
   delay = 0.08,

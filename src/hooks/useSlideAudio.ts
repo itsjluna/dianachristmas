@@ -46,7 +46,8 @@ export function useSlideAudio(
     src: null,
     start: 0,
   });
-  const fadeTimerRef = useRef<number | null>(null);
+  const fadeRafRef = useRef<number | null>(null);
+  const deferredSwitchRef = useRef<number | null>(null);
   const unlockedRef = useRef<boolean>(false);
   const mutedRef = useRef<boolean>(false);
 
@@ -60,28 +61,36 @@ export function useSlideAudio(
   );
 
   const clearFade = useCallback(() => {
-    if (fadeTimerRef.current !== null) {
-      window.clearInterval(fadeTimerRef.current);
-      fadeTimerRef.current = null;
+    if (fadeRafRef.current !== null) {
+      window.cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = null;
+    }
+  }, []);
+
+  const clearDeferredSwitch = useCallback(() => {
+    if (deferredSwitchRef.current !== null) {
+      window.clearTimeout(deferredSwitchRef.current);
+      deferredSwitchRef.current = null;
     }
   }, []);
 
   const rampVolume = useCallback(
-    (audio: HTMLAudioElement, targetVol: number, durationMs = 300, onDone?: () => void) => {
+    (audio: HTMLAudioElement, targetVol: number, durationMs = 280, onDone?: () => void) => {
       clearFade();
       const startVol = audio.volume;
-      const startTime = Date.now();
-      const stepMs = 20;
+      const startTime = performance.now();
 
-      fadeTimerRef.current = window.setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const t = Math.min(1, elapsed / durationMs);
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / durationMs);
         audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * t));
-        if (t >= 1) {
-          clearFade();
+        if (t < 1) {
+          fadeRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          fadeRafRef.current = null;
           if (onDone) onDone();
         }
-      }, stepMs);
+      };
+      fadeRafRef.current = window.requestAnimationFrame(step);
     },
     [clearFade]
   );
@@ -258,8 +267,11 @@ export function useSlideAudio(
     [applyPendingSeek, clearFade, getAudio, rampVolume, resolveEffectiveTrack]
   );
 
-  // Sync track & startSeconds when active slide changes
+  // Sync track & startSeconds when active slide changes (skip duplicate sync if deferred switch is already queued)
   useEffect(() => {
+    if (deferredSwitchRef.current !== null && !suppressPlayback) {
+      return;
+    }
     loadAndMaybePlay(
       activeTrackSrc,
       unlockedRef.current && !mutedRef.current,
@@ -271,11 +283,12 @@ export function useSlideAudio(
   useEffect(() => {
     return () => {
       clearFade();
+      clearDeferredSwitch();
       if (audioRef.current) {
         audioRef.current.pause();
       }
     };
-  }, [clearFade]);
+  }, [clearFade, clearDeferredSwitch]);
 
   const startPlayback = useCallback(() => {
     if (mutedRef.current || suppressPlayback) return;
@@ -309,15 +322,26 @@ export function useSlideAudio(
 
   const playTrackImmediately = useCallback(
     (trackSrc: string | undefined, suppress = false, startSeconds = 0) => {
+      clearDeferredSwitch();
       if (suppress) {
         loadAndMaybePlay(undefined, false, true, 0);
         return;
       }
       if (mutedRef.current) return;
-      unlockedRef.current = true;
-      loadAndMaybePlay(trackSrc, true, false, startSeconds);
+
+      // On first user gesture, start synchronously so iOS Safari unlocks playback.
+      // Once unlocked, defer track swap by 1 frame so the slide swipe animation paints first with zero stall.
+      if (!unlockedRef.current) {
+        unlockedRef.current = true;
+        loadAndMaybePlay(trackSrc, true, false, startSeconds);
+      } else {
+        deferredSwitchRef.current = window.setTimeout(() => {
+          deferredSwitchRef.current = null;
+          loadAndMaybePlay(trackSrc, true, false, startSeconds);
+        }, 24);
+      }
     },
-    [loadAndMaybePlay]
+    [clearDeferredSwitch, loadAndMaybePlay]
   );
 
   const togglePlay = useCallback(() => {

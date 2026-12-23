@@ -379,8 +379,8 @@ export function StoryShell({
   const [partnersRevealed, setPartnersRevealed] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [videoAudioPlaying, setVideoAudioPlaying] = useState(false);
-  const [dragOffsetX, setDragOffsetX] = useState(0);
 
+  const stageTrackRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<{
     startX: number;
     startY: number;
@@ -390,7 +390,7 @@ export function StoryShell({
   } | null>(null);
   const suppressNextClickRef = useRef(false);
   const startedFromUnlockRef = useRef(false);
-  const preloadedUrlsRef = useRef<Set<string>>(new Set());
+  const preloadedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const slides = SLIDES;
   const totalSlides = slides.length;
@@ -469,21 +469,27 @@ export function StoryShell({
     setActiveChapterPhotoIndex(0);
     setPartnersRevealed(false);
 
-    // Preload & decode the upcoming 2 slides' images in the background for 0ms visual stutter
-    const upcomingIndices = [currentIndex + 1, currentIndex + 2].filter(
-      (idx) => idx < SLIDES.length
+    // Preload & keep decoded bitmaps hot for previous + next 2 slides (0ms visual stutter in either direction)
+    const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
+      (idx) => idx >= 0 && idx < SLIDES.length
     );
-    const urls = upcomingIndices.flatMap((idx) =>
+    const urls = neighborIndices.flatMap((idx) =>
       getSlideImageSrcs(SLIDES[idx].id, data)
     );
+    const cache = preloadedImagesRef.current;
     for (const url of urls) {
-      if (!url || isVideoSrc(url) || preloadedUrlsRef.current.has(url)) continue;
-      preloadedUrlsRef.current.add(url);
+      if (!url || isVideoSrc(url) || cache.has(url)) continue;
       const img = new Image();
       img.decoding = 'async';
       img.src = url;
       if (typeof img.decode === 'function') {
         img.decode().catch(() => {});
+      }
+      cache.set(url, img);
+      // Keep cache bounded so mobile RAM stays lean
+      if (cache.size > 18) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey) cache.delete(oldestKey);
       }
     }
   }, [currentIndex, data]);
@@ -569,11 +575,15 @@ export function StoryShell({
 
     if (s.lockedAxis === 'x') {
       s.lastDx = dx;
-      // Add subtle edge resistance at first/last slide while tracking finger live
       const atEdge =
         (currentIndex === 0 && dx > 0) ||
         (currentIndex === totalSlides - 1 && dx < 0);
-      setDragOffsetX(atEdge ? dx * 0.25 : dx * 0.72);
+      const offset = atEdge ? dx * 0.25 : dx * 0.72;
+      const track = stageTrackRef.current;
+      if (track) {
+        track.style.transition = 'none';
+        track.style.transform = `translate3d(${offset}px, 0, 0)`;
+      }
     }
   };
 
@@ -583,7 +593,11 @@ export function StoryShell({
     if (!s) return;
 
     const dx = s.lastDx;
-    setDragOffsetX(0);
+    const track = stageTrackRef.current;
+    if (track) {
+      track.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      track.style.transform = 'translate3d(0px, 0, 0)';
+    }
 
     if (s.lockedAxis !== 'x') return;
 
@@ -832,19 +846,17 @@ export function StoryShell({
         onPointerCancel={finishPointerSwipe}
         className="relative h-dvh w-full sm:h-[min(856px,93dvh)] sm:w-[412px] sm:rounded-[44px] sm:ring-1 sm:ring-white/15 sm:shadow-[0_40px_110px_rgba(0,0,0,0.75)] overflow-hidden bg-black select-none touch-pan-y"
       >
-        {/* Vibrant Chromatic Replay Color Field (skipped on full-bleed or opaque photo slides for 60fps) */}
-        {!activeMeta.fullBleed && !hasOpaqueBgImage && (
-          <ReplayColorField
-            key={`bg-${activeMeta.id}`}
-            background={activeMeta.background}
-            bloomColor={activeMeta.bloomColor}
-            bloomPosition={activeMeta.bloomPosition}
-            secondaryBloomColor={activeMeta.secondaryBloomColor}
-            secondaryBloomPosition={activeMeta.secondaryBloomPosition}
-            bottomBand={activeMeta.bottomBand}
-            streakStyle={activeMeta.streakStyle}
-          />
-        )}
+        {/* Persistent 2-Layer Chromatic Color Field (never unmounts/reallocates GPU surfaces!) */}
+        <ReplayColorField
+          visible={!activeMeta.fullBleed && !hasOpaqueBgImage}
+          background={activeMeta.background}
+          bloomColor={activeMeta.bloomColor}
+          bloomPosition={activeMeta.bloomPosition}
+          secondaryBloomColor={activeMeta.secondaryBloomColor}
+          secondaryBloomPosition={activeMeta.secondaryBloomPosition}
+          bottomBand={activeMeta.bottomBand}
+          streakStyle={activeMeta.streakStyle}
+        />
 
         {/* Exact Apple Music Replay '25 Top Chrome */}
         <div
@@ -915,12 +927,9 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Instant Concurrent Horizontal Swipe Slide Transition (Zero wait delay!) */}
+        {/* Instant Concurrent Horizontal Swipe Slide Transition (Zero React re-renders during drag!) */}
         <div
-          style={{
-            transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0, 0)` : undefined,
-            transition: dragOffsetX === 0 ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
-          }}
+          ref={stageTrackRef}
           className="relative z-20 h-full w-full will-change-transform"
         >
           <AnimatePresence initial={false} custom={direction}>
@@ -931,7 +940,7 @@ export function StoryShell({
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.28, ease: REPLAY_SWEEP_EASE }}
+              transition={{ duration: 0.24, ease: REPLAY_SWEEP_EASE }}
               className="absolute inset-0 h-full w-full will-change-transform"
             >
               {renderSlide()}
