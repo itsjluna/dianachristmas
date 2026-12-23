@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <defs>
+    <radialGradient id="a" cx="30%" cy="30%" r="68%"><stop offset="0%" stop-color="#1E8C7A"/><stop offset="100%" stop-color="#1E8C7A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="76%" cy="74%" r="62%"><stop offset="0%" stop-color="#1E5288"/><stop offset="100%" stop-color="#1E5288" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="#081214"/>
+  <rect width="800" height="1000" fill="url(#a)"/>
+  <rect width="800" height="1000" fill="url(#b)"/>
+  <circle cx="400" cy="420" r="155" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>
+  <text x="400" y="416" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Inter, sans-serif" font-weight="600" font-size="28">Rooms 201 &amp; 244</text>
+  <text x="400" y="452" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.5" font-family="Inter, sans-serif" font-size="18">Laurentian Residence</text>
+</svg>

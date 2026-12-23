@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <defs>
+    <radialGradient id="a" cx="28%" cy="25%" r="65%"><stop offset="0%" stop-color="#FA243C"/><stop offset="100%" stop-color="#FA243C" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="78%" cy="68%" r="60%"><stop offset="0%" stop-color="#FF6B4A"/><stop offset="100%" stop-color="#FF6B4A" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="#0B0910"/>
+  <rect width="800" height="1000" fill="url(#a)"/>
+  <rect width="800" height="1000" fill="url(#b)"/>
+  <circle cx="400" cy="455" r="175" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5"/>
+  <text x="400" y="450" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Inter, sans-serif" font-weight="600" font-size="30">Cover Photo</text>
+  <text x="400" y="488" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.52" font-family="Inter, sans-serif" font-size="18">Mexico → Sudbury</text>
+</svg>

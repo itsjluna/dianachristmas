@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1125" fill="none">
+  <defs>
+    <radialGradient id="a" cx="28%" cy="28%" r="66%"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#2563EB" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="76%" cy="72%" r="64%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="34%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="900" height="1125" fill="#060B18"/>
+  <rect width="900" height="1125" fill="url(#a)"/>
+  <rect width="900" height="1125" fill="url(#b)"/>
+  <circle cx="450" cy="480" r="245" fill="url(#glow)"/>
+  <rect x="290" y="320" width="320" height="320" rx="160" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.5"/>
+  <text x="450" y="945" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="-apple-system, Inter, sans-serif" font-weight="600" font-size="32" letter-spacing="-0.6">Digital Illustration II</text>
+  <text x="450" y="988" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.45" font-family="-apple-system, Inter, sans-serif" font-size="19">public/media/illustrations/illustration-2.png</text>
+</svg>

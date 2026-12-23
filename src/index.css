@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Tondu";
+  src: url("/fonts/Tondu_Beta.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --font-display: "Tondu", "Montserrat", system-ui, sans-serif;
+    --font-body: "Montserrat", system-ui, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    font-family: var(--font-body);
+    background-color: #111113;
+    color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  font-synthesis-weight: none;
+}
+
+.font-accent {
+  font-family: var(--font-display);
+  letter-spacing: 0.025em;
+  font-synthesis-weight: none;
+}
+
+.font-numeral {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0em;
+  font-synthesis-weight: none;
+}
+
+.font-letter {
+  font-family: var(--font-body);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Replay '25 subtle translucent icon pills (top X & bottom-right actions) */
+.replay-icon-btn {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+.replay-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* Subtle slow Ken-Burns drift on full-bleed cover photo */
+@keyframes replayKenBurns {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.2%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+}
+
+.replay-ken-burns {
+  animation: replayKenBurns 18s ease-in-out infinite;
+}
+
+/* Subtle breathing on vibrant chromatic blooms */
+@keyframes bloomDrift {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, -4%, 0) scale(1.12);
+  }
+}
+
+.replay-bloom {
+  animation: bloomDrift 11s ease-in-out infinite;
+}
+
+/* Subtle Apple Music animated waveform */
+@keyframes wavePulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.apple-wave-bar {
+  transform-origin: bottom;
+  animation: wavePulse 0.85s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Clean scroll mask for editorial letter */
+.letter-scroll-mask {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 4%,
+    black 93%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 4%,
+    black 93%,
+    transparent 100%
+  );
+}
+
+.apple-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.apple-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.apple-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 9999px;
+}
