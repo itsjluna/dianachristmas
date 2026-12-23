@@ -1,10 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Lock, Pencil, RotateCcw, Share, Volume2, VolumeX } from 'lucide-react';
 import type { SlideId, WrappedConfig } from '../data/wrappedData';
 import { useSlideAudio } from '../hooks/useSlideAudio';
 import { isVideoSrc } from '../utils/media';
-import { REPLAY_SWEEP_EASE, ReplayColorField, type StreakStyle } from './MotionPrimitives';
+import { ReplayColorField, type StreakStyle } from './MotionPrimitives';
 import type { LightboxItem } from './LightboxModal';
 import { IntroSlide } from './slides/IntroSlide';
 import { StatsSlide } from './slides/StatsSlide';
@@ -56,21 +55,6 @@ interface SlideMeta {
   bottomBand?: boolean;
   streakStyle?: StreakStyle;
 }
-
-const slideVariants = {
-  enter: (direction: number) => ({
-    opacity: 0.72,
-    x: direction > 0 ? '32%' : '-32%',
-  }),
-  center: {
-    opacity: 1,
-    x: '0%',
-  },
-  exit: (direction: number) => ({
-    opacity: 0,
-    x: direction > 0 ? '-22%' : '22%',
-  }),
-};
 
 // Authentic Apple Music Replay '25 chromatic color fields (module-scoped to keep callbacks stable)
 const SLIDES: SlideMeta[] = [
@@ -370,6 +354,7 @@ export function StoryShell({
 }: StoryShellProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [hasNavigated, setHasNavigated] = useState(false);
   const [lightboxItem, setLightboxItem] = useState<LightboxItem | null>(null);
   const [unwrappedGifts, setUnwrappedGifts] = useState<Record<string, boolean>>({});
   const [letterOpened, setLetterOpened] = useState(false);
@@ -424,8 +409,11 @@ export function StoryShell({
       const nextSlideId = slides[clamped]?.id;
       const nextIsVideo = nextSlideId === 'video-moment';
       if (clamped !== currentIndex) {
+        setHasNavigated(true);
         setDirection(clamped > currentIndex ? 1 : -1);
         setCurrentIndex(clamped);
+        setActiveChapterPhotoIndex(0);
+        setPartnersRevealed(false);
       }
       music.playTrackImmediately(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
@@ -441,8 +429,11 @@ export function StoryShell({
       const nextIdx = currentIndex + 1;
       const nextSlideId = slides[nextIdx]?.id;
       const nextIsVideo = nextSlideId === 'video-moment';
+      setHasNavigated(true);
       setDirection(1);
       setCurrentIndex(nextIdx);
+      setActiveChapterPhotoIndex(0);
+      setPartnersRevealed(false);
       music.playTrackImmediately(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
         nextIsVideo,
@@ -458,8 +449,11 @@ export function StoryShell({
       const prevIdx = currentIndex - 1;
       const prevSlideId = slides[prevIdx]?.id;
       const prevIsVideo = prevSlideId === 'video-moment';
+      setHasNavigated(true);
       setDirection(-1);
       setCurrentIndex(prevIdx);
+      setActiveChapterPhotoIndex(0);
+      setPartnersRevealed(false);
       music.playTrackImmediately(
         prevSlideId ? data.slideAudio[prevSlideId] : undefined,
         prevIsVideo,
@@ -470,30 +464,37 @@ export function StoryShell({
     }
   }, [currentIndex, slides, data.slideAudio, data.slideAudioStart, music, isVideoSlide]);
 
+  // Gently warm all slide images once in staggered idle ticks after mount
+  // (zero image preload work ever competes with slide transitions!)
   useEffect(() => {
-    setActiveChapterPhotoIndex(0);
-    setPartnersRevealed(false);
-
-    // Immediately warm previous + next 2 slides so rapid tapping always hits hot cached images
-    const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
-      (idx) => idx >= 0 && idx < SLIDES.length
-    );
-    const urls = neighborIndices.flatMap((idx) =>
-      getSlideImageSrcs(SLIDES[idx].id, data)
+    const allUrls = Array.from(
+      new Set(
+        SLIDES.flatMap((s) => getSlideImageSrcs(s.id, data)).filter(
+          (url) => Boolean(url) && !isVideoSrc(url)
+        )
+      )
     );
     const cache = preloadedImagesRef.current;
-    for (const url of urls) {
-      if (!url || isVideoSrc(url) || cache.has(url)) continue;
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
-      cache.set(url, img);
-      if (cache.size > 26) {
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey) cache.delete(oldestKey);
+    let idx = 0;
+    let timerId: number | null = null;
+
+    const warmNext = () => {
+      if (idx >= allUrls.length) return;
+      const url = allUrls[idx++];
+      if (!cache.has(url)) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        cache.set(url, img);
       }
-    }
-  }, [currentIndex, data]);
+      timerId = window.setTimeout(warmNext, 110);
+    };
+
+    timerId = window.setTimeout(warmNext, 450);
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [data]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -962,25 +963,23 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Instant Concurrent Horizontal Swipe Slide Transition (Zero React re-renders during drag!) */}
+        {/* Pure GPU-Compositor Horizontal Swipe Slide Stage (Zero JS frame stalls, zero zombie exit slide!) */}
         <div
           ref={stageTrackRef}
           className="relative z-20 h-full w-full will-change-transform"
         >
-          <AnimatePresence initial={false} custom={direction}>
-            <motion.div
-              key={activeMeta.id}
-              custom={direction}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.18, ease: REPLAY_SWEEP_EASE }}
-              className="absolute inset-0 h-full w-full will-change-transform"
-            >
-              {renderSlide()}
-            </motion.div>
-          </AnimatePresence>
+          <div
+            key={activeMeta.id}
+            className={`absolute inset-0 h-full w-full ${
+              hasNavigated
+                ? direction > 0
+                  ? 'replay-slide-enter-next'
+                  : 'replay-slide-enter-prev'
+                : ''
+            }`}
+          >
+            {renderSlide()}
+          </div>
         </div>
 
         {/* Authentic Apple Music Replay '25 Symmetric Bottom Corner Pills (Volume left, Replay right) */}

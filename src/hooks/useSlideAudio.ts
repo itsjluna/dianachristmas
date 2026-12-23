@@ -17,7 +17,8 @@ export interface MusicController {
 }
 
 const TARGET_VOLUME = 0.7;
-const SWIPE_HANDOFF_MS = 85;
+// Strictly greater than the 230ms GPU slide swipe so MP3 teardown/seek NEVER runs mid-animation!
+const SWIPE_HANDOFF_MS = 260;
 
 function toSafeAudioUrl(rawPath: string): string {
   return rawPath
@@ -394,8 +395,8 @@ export function useSlideAudio(
       // 1) Gently dip outgoing song volume during the 240ms visual swipe (zero DOM/decoder churn)
       // 2) Debounce rapid taps & swap MP3 cleanly right as the swipe finishes landing!
       const audio = audioRef.current;
-      if (audio && !audio.paused && audio.volume > 0.1) {
-        rampVolume(audio, 0.12, 80);
+      if (audio && !audio.paused && audio.volume > 0.08) {
+        rampVolume(audio, 0.05, 220);
       }
 
       deferredSwitchRef.current = window.setTimeout(() => {
