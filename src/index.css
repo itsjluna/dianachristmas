@@ -60,19 +60,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Apple Replay '25 subtle translucent icon pills (top X & bottom-right actions) */
+/* Apple Replay '25 subtle translucent liquid-glass icon pills (top & bottom corners) */
 .replay-icon-btn {
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.14),
+    0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
 .replay-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.3);
 }
 
-/* Subtle slow Ken-Burns drift on full-bleed cover photo */
+/* Subtle slow Ken-Burns drift on full-bleed cover photos */
 @keyframes replayKenBurns {
   0% {
     transform: scale(1.02) translate3d(0%, 0%, 0);
@@ -86,21 +89,117 @@
 }
 
 .replay-ken-burns {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
   animation: replayKenBurns 18s ease-in-out infinite;
 }
 
-/* Subtle breathing on vibrant chromatic blooms */
+/* Vibrant chromatic fluid bloom drift */
 @keyframes bloomDrift {
   0%, 100% {
     transform: translate3d(0%, 0%, 0) scale(1);
   }
   50% {
-    transform: translate3d(6%, -4%, 0) scale(1.12);
+    transform: translate3d(7%, -5%, 0) scale(1.14);
+  }
+}
+
+@keyframes bloomDriftReverse {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-7%, 5%, 0) scale(0.94);
   }
 }
 
 .replay-bloom {
   animation: bloomDrift 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.replay-bloom-reverse {
+  animation: bloomDriftReverse 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Signature Apple Music Replay '25 horizontal refracted glass light streaks */
+@keyframes replayStreakGlide {
+  0%, 100% {
+    transform: translate3d(-6%, 0, 0) scaleX(1.08);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(6%, 0, 0) scaleX(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes replayStreakGlideAlt {
+  0%, 100% {
+    transform: translate3d(5%, 0, 0) scaleX(1.12);
+    opacity: 0.58;
+  }
+  50% {
+    transform: translate3d(-5%, 0, 0) scaleX(1.04);
+    opacity: 0.92;
+  }
+}
+
+.replay-streak-band {
+  animation: replayStreakGlide 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.replay-streak-band-alt {
+  animation: replayStreakGlideAlt 12.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Monumental background numeral marquee glide (Stats slide) */
+@keyframes giantNumeralGlide {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.replay-giant-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: giantNumeralGlide 22s linear infinite;
+}
+
+/* Organic gentle floating orbit for scattered Replay tiles & circular bubbles */
+@keyframes replayFloatA {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(4px, -7px, 0);
+  }
+}
+
+@keyframes replayFloatB {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  50% {
+    transform: translate3d(-5px, 6px, 0);
+  }
+}
+
+.replay-float-a {
+  animation: replayFloatA 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.replay-float-b {
+  animation: replayFloatB 9s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* Subtle Apple Music animated waveform */
@@ -116,6 +215,63 @@
 .apple-wave-bar {
   transform-origin: bottom;
   animation: wavePulse 0.85s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.font-jp {
+  font-family: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+
+/* Seamless alternating horizontal photo marquee rows (Slide 2) */
+@keyframes marqueeLeft {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.marquee-row {
+  contain: layout paint;
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  animation: marqueeLeft 26s linear infinite;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  animation: marqueeRight 28s linear infinite;
+}
+
+.marquee-track-left-slow {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  animation: marqueeLeft 32s linear infinite;
+}
+
+.marquee-row:hover .marquee-track-left,
+.marquee-row:hover .marquee-track-right,
+.marquee-row:hover .marquee-track-left-slow {
+  animation-play-state: paused;
 }
 
 /* Clean scroll mask for editorial letter */

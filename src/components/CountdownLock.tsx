@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
-import { APPLE_EASE, MaskedLine } from './MotionPrimitives';
+import { APPLE_EASE, MaskedLine, ReplayHorizontalSweep } from './MotionPrimitives';
 import type { WrappedConfig } from '../data/wrappedData';
 
 interface CountdownLockProps {
   data: WrappedConfig;
   onUnlock: () => void;
+  canPreviewUnlock?: boolean;
 }
 
 interface TimeRemaining {
@@ -30,7 +31,11 @@ function pad2(num: number): string {
   return String(num).padStart(2, '0');
 }
 
-export function CountdownLock({ data, onUnlock }: CountdownLockProps) {
+export function CountdownLock({
+  data,
+  onUnlock,
+  canPreviewUnlock = import.meta.env.DEV,
+}: CountdownLockProps) {
   const targetDate = useMemo(() => new Date(data.unlockDateLocal), [data.unlockDateLocal]);
   const [remaining, setRemaining] = useState<TimeRemaining>(() => getTimeRemaining(targetDate));
 
@@ -60,6 +65,7 @@ export function CountdownLock({ data, onUnlock }: CountdownLockProps) {
           alt={data.coupleTitle}
           className="replay-ken-burns absolute inset-0 h-full w-full object-cover object-[50%_32%] brightness-[0.82] saturate-[1.1]"
         />
+        <ReplayHorizontalSweep delay={0.12} />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/82" />
 
         {/* Replay '25 authentic top header with safe-area padding */}
@@ -114,7 +120,7 @@ export function CountdownLock({ data, onUnlock }: CountdownLockProps) {
                 ))}
               </div>
 
-              {import.meta.env.DEV && (
+              {canPreviewUnlock && (
                 <button
                   type="button"
                   onClick={onUnlock}

@@ -1,26 +1,30 @@
 import { motion } from 'framer-motion';
-import { RotateCcw } from 'lucide-react';
-import { APPLE_EASE, MaskedLine } from '../MotionPrimitives';
+import {
+  APPLE_EASE,
+  MaskedLine,
+  REPLAY_SWEEP_EASE,
+  ReplayHorizontalSweep,
+} from '../MotionPrimitives';
 import type { WrappedConfig } from '../../data/wrappedData';
 
 interface FinaleSlideProps {
   data: WrappedConfig;
   onJumpToSlide: (slideIndex: number) => void;
-  onReplay: () => void;
 }
 
-export function FinaleSlide({ data, onJumpToSlide, onReplay }: FinaleSlideProps) {
+export function FinaleSlide({ data, onJumpToSlide }: FinaleSlideProps) {
   return (
-    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(3.75rem+env(safe-area-inset-bottom))]">
+    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.65rem+env(safe-area-inset-bottom))]">
       {/* Full-bleed cover photo underneath with vibrant warm Replay wash */}
       <img
         src={data.heroCoverPhoto}
         alt={data.coupleTitle}
         className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_32%] brightness-[0.68] saturate-[1.15]"
       />
+      <ReplayHorizontalSweep delay={0.08} />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FF6B00]/35 via-black/25 to-black/80"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FF6B00]/38 via-black/25 to-black/84"
       />
 
       {/* Top editorial heading directly on the full-bleed scene */}
@@ -38,18 +42,23 @@ export function FinaleSlide({ data, onJumpToSlide, onReplay }: FinaleSlideProps)
       <div
         data-interactive="true"
         onClick={(e) => e.stopPropagation()}
-        className="relative z-20 space-y-5"
+        className="relative z-20 space-y-4"
       >
         <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.28, duration: 0.65, ease: APPLE_EASE }}
-          className="text-[15px] leading-relaxed text-white/92"
+          initial={{ opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.24, duration: 0.6, ease: REPLAY_SWEEP_EASE }}
+          className="text-[14.5px] leading-relaxed text-white/92"
         >
           “{data.finaleQuote}”
         </motion.p>
 
-        <div className="grid grid-cols-3 border-y border-white/25 py-3.5 text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.32, duration: 0.55, ease: APPLE_EASE }}
+          className="grid grid-cols-3 border-y border-white/25 py-3 text-left"
+        >
           <div>
             <p className="font-numeral text-[26px] leading-none text-white">
               {data.stats.daysTogether}
@@ -71,26 +80,36 @@ export function FinaleSlide({ data, onJumpToSlide, onReplay }: FinaleSlideProps)
               JAN 7
             </p>
             <p className="mt-1 font-accent text-[10.5px] uppercase text-white/75">
-              Our Film
+              48H Film
             </p>
           </div>
-        </div>
+        </motion.div>
 
         {/* Clean compact jump links */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {[
-            { label: 'Sudbury', index: 2 },
-            { label: 'Chihiro', index: 3 },
-            { label: 'Gift I', index: 7 },
-            { label: 'Gift II', index: 8 },
-            { label: 'Letter', index: 9 },
-            { label: 'Jan 7', index: 10 },
+            { label: 'Week 1', index: 2 },
+            { label: 'Week 2', index: 3 },
+            { label: 'The Vision', index: 6 },
+            { label: 'Chihiro', index: 8 },
+            { label: 'Partners', index: 9 },
+            { label: 'Week 3', index: 10 },
+            { label: 'Jellyfish', index: 11 },
+            { label: 'Week 4', index: 12 },
+            { label: 'Friends', index: 13 },
+            { label: 'Wildwood', index: 14 },
+            { label: 'Video', index: 15 },
+            { label: 'Xmas Songs', index: 19 },
+            { label: 'Gift I', index: 20 },
+            { label: 'Gift II', index: 21 },
+            { label: 'Letter', index: 22 },
+            { label: 'Jan 7', index: 23 },
           ].map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => onJumpToSlide(item.index)}
-              className="rounded-full replay-icon-btn px-3.5 py-1.5 font-accent text-[12px] text-white transition cursor-pointer"
+              className="rounded-full replay-icon-btn px-3 py-1.5 font-accent text-[11px] text-white transition cursor-pointer"
             >
               {item.label}
             </button>
@@ -99,11 +118,10 @@ export function FinaleSlide({ data, onJumpToSlide, onReplay }: FinaleSlideProps)
 
         <button
           type="button"
-          onClick={onReplay}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-white hover:bg-white/92 text-black px-5 py-3.5 font-accent text-[14.5px] shadow-xl transition active:scale-[0.97] cursor-pointer"
+          onClick={() => onJumpToSlide(25)}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-white hover:bg-white/92 text-black px-5 py-3 font-accent text-[14.5px] shadow-xl transition active:scale-[0.97] cursor-pointer"
         >
-          <RotateCcw className="h-4 w-4" />
-          <span>Watch Replay Again</span>
+          <span>One Last Thing →</span>
         </button>
       </div>
     </div>

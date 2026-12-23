@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" fill="none">
+  <defs>
+    <radialGradient id="a" cx="30%" cy="28%" r="66%"><stop offset="0%" stop-color="#E07A2F"/><stop offset="100%" stop-color="#E07A2F" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="76%" cy="74%" r="64%"><stop offset="0%" stop-color="#9A3412"/><stop offset="100%" stop-color="#9A3412" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="#19100B"/>
+  <rect width="800" height="1000" fill="url(#a)"/>
+  <rect width="800" height="1000" fill="url(#b)"/>
+  <circle cx="400" cy="435" r="160" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <text x="400" y="430" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.95" font-family="Montserrat, sans-serif" font-weight="600" font-size="26">Maple Syrup Farm</text>
+  <text x="400" y="466" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.58" font-family="Montserrat, sans-serif" font-size="18">Week 2 · Canada</text>
+</svg>

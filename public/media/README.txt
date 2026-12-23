@@ -1,25 +1,47 @@
-HOW TO ADD YOUR OWN PHOTOS, ILLUSTRATIONS & MUSIC
-=================================================
+HOW TO ADD YOUR PHOTOS, ILLUSTRATIONS & PER-SLIDE SONGS
+=======================================================
 
 1. PHOTOS (public/media/photos/):
-   Drop your couple photos (.jpg, .png, or .webp) here.
-   Then update the filenames in src/data/wrappedData.ts
-   (e.g., '/media/photos/oct-1.jpg').
+   - cover.jpg              (Cover photo — already added!)
+   - month1-1.jpg           (Oct 13 Sudbury arrival)
+   - toronto.jpg            (Downtown Toronto + friends + cool hat)
+   - month1-2.jpg           (Canada's Wonderland + Snoopy plushie)
+   - month1-3.jpg           (Halloween matching clown costumes & parties)
+   - month2-1.jpg           (Laurentian Residence Rooms 201 & 244)
+   - tim-hortons.jpg        (Matcha Strawberry / Pho / New Sudbury mall)
+   - month2-2.jpg           (Stargaze & Sushi)
+   - month2-3.jpg           (Wildwood at the cinema)
+   - science-north.jpg      (Science North portrait of Diana)
+   - favorite-diana.jpg     (Your #1 favorite picture of Diana)
+   - chihiro.jpg            (Artwork / photo for CHIHIRO slide)
+   - jellyfish.jpg          (Artwork / photo for Jellyfish slide)
+   - month3-1/2/3.jpg       (December recovery / throwback photos)
+
+   Update any filename extension (.svg -> .jpg / .png) in src/data/wrappedData.ts.
 
 2. DIGITAL ILLUSTRATIONS (public/media/illustrations/):
-   Drop your two digital illustrations here, e.g.:
-     - public/media/illustrations/illustration-1.png
-     - public/media/illustrations/illustration-2.png
-   Then update `illustrations[0].imageSrc`, `illustrations[1].imageSrc`,
-   and `downloadFileName` in src/data/wrappedData.ts.
+   - illustration-1.png
+   - illustration-2.png
+   Update imageSrc & downloadFileName in src/data/wrappedData.ts.
 
-3. BACKGROUND SONG (public/media/audio/):
-   Drop an MP3 file named `our-song.mp3` into:
-     public/media/audio/our-song.mp3
-   Update the song title, artist, and lyric quote in src/data/wrappedData.ts.
-   (If you don't add an MP3, the site still works seamlessly without errors!)
+3. PER-SLIDE BACKGROUND MUSIC (public/media/audio/):
+   Each slide can play its own MP3 (with automatic smooth crossfade!):
+   - intro.mp3              (Cover & 73 Days mosaic)
+   - sudbury.mp3            (October / Sudbury)
+   - november.mp3           (November / Stargaze)
+   - duo.mp3                (Black Cat & Golden Retriever)
+   - science-north.mp3      (Science North)
+   - almost-kissed.mp3      (Times We Almost Kissed)
+   - chihiro.mp3            (CHIHIRO by Billie Eilish)
+   - jellyfish.mp3          (Jellyfish by Sigrid)
+   - heart-care.mp3         (When You Stayed)
+   - favorite-photo.mp3     (My Favorite Picture of You)
+   - top-moments.mp3        (Top 5 Scenes)
+   - december.mp3           (December)
+   - gifts.mp3              (Digital Illustrations I & II)
+   - letter.mp3             (Christmas Letter)
+   - jan7.mp3               (2026 vs 2027 Short Film)
+   - finale.mp3             (Finale)
 
-4. PREVIEW BEFORE CHRISTMAS MIDNIGHT:
-   Open the site with `?preview=1` at the end of the URL
-   (e.g., https://your-site.vercel.app/?preview=1)
-   or click the snowflake icon at the top of the countdown 5 times.
+   Tip: Point multiple slides to the same MP3 in src/data/wrappedData.ts
+   under `slideAudio` if you want one song to keep playing uninterrupted across them!

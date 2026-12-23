@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Download, X } from 'lucide-react';
 import { APPLE_EASE } from './MotionPrimitives';
+import { isVideoSrc } from '../utils/media';
 
 export interface LightboxItem {
   src: string;
@@ -17,6 +18,9 @@ interface LightboxModalProps {
 }
 
 export function LightboxModal({ item, onClose }: LightboxModalProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const itemIsVideo = Boolean(item && isVideoSrc(item.src));
+
   useEffect(() => {
     if (!item) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -25,6 +29,20 @@ export function LightboxModal({ item, onClose }: LightboxModalProps) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [item, onClose]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!item || !itemIsVideo || !el) return;
+    el.muted = false;
+    el.play().catch(() => {
+      // Fallback to muted if browser still blocks unmuted autoplay
+      el.muted = true;
+      el.play().catch(() => {});
+    });
+    return () => {
+      el.pause();
+    };
+  }, [item, itemIsVideo]);
 
   return (
     <AnimatePresence>
@@ -39,7 +57,7 @@ export function LightboxModal({ item, onClose }: LightboxModalProps) {
             e.stopPropagation();
             onClose();
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 backdrop-blur-xl p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xl p-5"
         >
           <motion.div
             initial={{ scale: 0.94, opacity: 0 }}
@@ -81,12 +99,24 @@ export function LightboxModal({ item, onClose }: LightboxModalProps) {
               </div>
             </div>
 
-            <div className="relative w-full overflow-hidden rounded-[14px] bg-black/40 shadow-2xl">
-              <img
-                src={item.src}
-                alt={item.title}
-                className="mx-auto max-h-[68dvh] w-full object-contain select-none"
-              />
+            <div className="relative w-full overflow-hidden rounded-[14px] bg-black/50 shadow-2xl">
+              {itemIsVideo ? (
+                <video
+                  ref={videoRef}
+                  src={item.src}
+                  autoPlay
+                  loop
+                  playsInline
+                  controls
+                  className="mx-auto max-h-[68dvh] w-full object-contain"
+                />
+              ) : (
+                <img
+                  src={item.src}
+                  alt={item.title}
+                  className="mx-auto max-h-[68dvh] w-full object-contain select-none"
+                />
+              )}
             </div>
 
             {item.caption && (

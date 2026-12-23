@@ -1,58 +1,373 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Lock, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import type { WrappedConfig } from '../data/wrappedData';
-import type { MusicController } from '../hooks/useBackgroundMusic';
-import { APPLE_EASE, ReplayColorField } from './MotionPrimitives';
-import { LightboxModal, type LightboxItem } from './LightboxModal';
+import { ChevronLeft, ChevronRight, Lock, Pencil, RotateCcw, Share, Volume2, VolumeX } from 'lucide-react';
+import type { SlideId, WrappedConfig } from '../data/wrappedData';
+import { useSlideAudio } from '../hooks/useSlideAudio';
+import { isVideoSrc } from '../utils/media';
+import { APPLE_EASE, REPLAY_SWEEP_EASE, ReplayColorField, type StreakStyle } from './MotionPrimitives';
+import type { LightboxItem } from './LightboxModal';
 import { IntroSlide } from './slides/IntroSlide';
 import { StatsSlide } from './slides/StatsSlide';
 import { MonthChapterSlide } from './slides/MonthChapterSlide';
-import { TopMomentsSlide } from './slides/TopMomentsSlide';
+import { DuoPersonalitySlide } from './slides/DuoPersonalitySlide';
+import { PhotoSpotlightSlide } from './slides/PhotoSpotlightSlide';
+import { AlmostKissedSlide } from './slides/AlmostKissedSlide';
 import { OurSongSlide } from './slides/OurSongSlide';
+import { PartnersInCrimeSlide } from './slides/PartnersInCrimeSlide';
+import { HeartCareSlide } from './slides/HeartCareSlide';
+import { VideoMomentSlide } from './slides/VideoMomentSlide';
+import { ChristmasSongsSlide } from './slides/ChristmasSongsSlide';
+import { VisionSlide } from './slides/VisionSlide';
 import { IllustrationGiftSlide } from './slides/IllustrationGiftSlide';
 import { LetterGiftSlide } from './slides/LetterGiftSlide';
 import { NextChapterSlide } from './slides/NextChapterSlide';
 import { FinaleSlide } from './slides/FinaleSlide';
+import { IchigoIchieSlide } from './slides/IchigoIchieSlide';
+
+// On-demand lazy chunks keep initial mobile bundle lean and strip DevTextEditor from production
+const LightboxModal = lazy(() =>
+  import('./LightboxModal').then((m) => ({ default: m.LightboxModal }))
+);
+const ShareSlideModal = lazy(() =>
+  import('./ShareSlideModal').then((m) => ({ default: m.ShareSlideModal }))
+);
+const DevTextEditor = import.meta.env.DEV
+  ? lazy(() => import('./DevTextEditor').then((m) => ({ default: m.DevTextEditor })))
+  : null;
 
 interface StoryShellProps {
   data: WrappedConfig;
-  music: MusicController;
+  onUpdateData?: (next: WrappedConfig) => void;
+  onResetData?: () => void;
+  autoStartAudio?: boolean;
   canPreviewCountdown?: boolean;
   onShowCountdown?: () => void;
 }
 
 interface SlideMeta {
-  id: string;
+  id: SlideId;
   label: string;
   fullBleed?: boolean;
   background: string;
   bloomColor?: string;
   bloomPosition?: string;
+  secondaryBloomColor?: string;
+  secondaryBloomPosition?: string;
   bottomBand?: boolean;
+  streakStyle?: StreakStyle;
 }
 
 const slideVariants = {
   enter: (direction: number) => ({
     opacity: 0,
-    scale: direction > 0 ? 1.04 : 0.96,
-    filter: 'blur(8px)',
+    x: direction > 0 ? 44 : -44,
+    scale: 0.98,
   }),
   center: {
     opacity: 1,
+    x: 0,
     scale: 1,
-    filter: 'blur(0px)',
   },
   exit: (direction: number) => ({
     opacity: 0,
-    scale: direction > 0 ? 0.96 : 1.04,
-    filter: 'blur(8px)',
+    x: direction > 0 ? -34 : 34,
+    scale: 0.98,
   }),
 };
 
+// Authentic Apple Music Replay '25 chromatic color fields (module-scoped to keep callbacks stable)
+const SLIDES: SlideMeta[] = [
+  {
+    id: 'intro',
+    label: 'Cover',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'stats',
+    label: '73 Days',
+    background: 'linear-gradient(162deg, #FF7300 0%, #FFB000 45%, #FF5900 100%)',
+    bloomColor: 'rgba(52, 224, 152, 0.9)',
+    bloomPosition: '18% 32%',
+    secondaryBloomColor: 'rgba(255, 220, 96, 0.5)',
+    secondaryBloomPosition: '86% 78%',
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'week-1',
+    label: 'Week 1',
+    background: 'linear-gradient(168deg, #259B8E 0%, #4BBCAE 46%, #14635E 100%)',
+    bloomColor: 'rgba(136, 240, 222, 0.45)',
+    bloomPosition: '80% 18%',
+    secondaryBloomColor: 'rgba(18, 92, 98, 0.5)',
+    secondaryBloomPosition: '18% 82%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'week-2',
+    label: 'Week 2',
+    background: 'linear-gradient(164deg, #DE2448 0%, #FF5E78 46%, #99122E 100%)',
+    bloomColor: 'rgba(255, 186, 118, 0.48)',
+    bloomPosition: '82% 24%',
+    secondaryBloomColor: 'rgba(155, 16, 48, 0.45)',
+    secondaryBloomPosition: '16% 80%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'duo',
+    label: 'Black Cat & Retriever',
+    background: 'linear-gradient(164deg, #B51634 0%, #861029 48%, #54091B 100%)',
+    bloomColor: 'rgba(255, 92, 122, 0.56)',
+    bloomPosition: '82% 24%',
+    secondaryBloomColor: 'rgba(255, 178, 96, 0.34)',
+    secondaryBloomPosition: '16% 78%',
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'science-north',
+    label: 'Science North',
+    background: 'linear-gradient(166deg, #1248C4 0%, #2B72EE 48%, #0C2B8A 100%)',
+    bloomColor: 'rgba(116, 224, 255, 0.46)',
+    bloomPosition: '22% 24%',
+    secondaryBloomColor: 'rgba(82, 146, 255, 0.35)',
+    secondaryBloomPosition: '84% 78%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'vision',
+    label: 'The Vision',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'almost-kissed',
+    label: 'Almost Kissed',
+    background: 'linear-gradient(164deg, #CC143D 0%, #EB3D68 46%, #880C2B 100%)',
+    bloomColor: 'rgba(255, 152, 122, 0.46)',
+    bloomPosition: '80% 22%',
+    secondaryBloomColor: 'rgba(255, 90, 142, 0.36)',
+    secondaryBloomPosition: '18% 76%',
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'chihiro',
+    label: 'Chihiro',
+    fullBleed: true,
+    background: '#0D0E12',
+  },
+  {
+    id: 'partners-in-crime',
+    label: 'Partners in Crime',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'week-3',
+    label: 'Week 3',
+    background: 'linear-gradient(164deg, #163AC2 0%, #3A6BF2 48%, #0D2384 100%)',
+    bloomColor: 'rgba(255, 128, 176, 0.42)',
+    bloomPosition: '18% 24%',
+    secondaryBloomColor: 'rgba(98, 184, 255, 0.38)',
+    secondaryBloomPosition: '84% 76%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'jellyfish',
+    label: 'Jellyfish',
+    fullBleed: true,
+    background: '#0D0E12',
+  },
+  {
+    id: 'week-4',
+    label: 'Week 4',
+    background: 'linear-gradient(166deg, #147E6A 0%, #2EA98E 48%, #0B4D44 100%)',
+    bloomColor: 'rgba(255, 214, 126, 0.44)',
+    bloomPosition: '78% 24%',
+    secondaryBloomColor: 'rgba(72, 232, 186, 0.34)',
+    secondaryBloomPosition: '20% 78%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'new-friends',
+    label: 'New Friends',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'wildwood',
+    label: 'Wildwood',
+    background: 'linear-gradient(166deg, #1E5442 0%, #448366 48%, #123328 100%)',
+    bloomColor: 'rgba(244, 194, 118, 0.48)',
+    bloomPosition: '76% 24%',
+    secondaryBloomColor: 'rgba(96, 196, 152, 0.3)',
+    secondaryBloomPosition: '20% 80%',
+    bottomBand: true,
+    streakStyle: 'soft',
+  },
+  {
+    id: 'video-moment',
+    label: 'Video',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'heart-care',
+    label: 'When You Stayed',
+    background: 'linear-gradient(164deg, #B83D3B 0%, #DF7466 48%, #7F2429 100%)',
+    bloomColor: 'rgba(255, 206, 156, 0.44)',
+    bloomPosition: '24% 26%',
+    secondaryBloomColor: 'rgba(255, 134, 122, 0.3)',
+    secondaryBloomPosition: '82% 76%',
+    streakStyle: 'soft',
+  },
+  {
+    id: 'favorite-photo',
+    label: 'Favorite Photo',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'december',
+    label: 'December',
+    background: 'linear-gradient(164deg, #8B4E73 0%, #BB779A 46%, #5B2E4C 100%)',
+    bloomColor: 'rgba(255, 206, 178, 0.4)',
+    bloomPosition: '76% 24%',
+    secondaryBloomColor: 'rgba(232, 156, 196, 0.32)',
+    secondaryBloomPosition: '18% 78%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'christmas-songs',
+    label: 'Christmas Songs',
+    background: 'linear-gradient(164deg, #9E142D 0%, #D1344B 46%, #5A0C1B 100%)',
+    bloomColor: 'rgba(255, 204, 118, 0.46)',
+    bloomPosition: '78% 24%',
+    secondaryBloomColor: 'rgba(255, 118, 128, 0.34)',
+    secondaryBloomPosition: '18% 76%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'gift-1',
+    label: 'Gift 1',
+    background: 'linear-gradient(164deg, #DA324D 0%, #F57B62 46%, #A61F3B 100%)',
+    bloomColor: 'rgba(255, 218, 140, 0.44)',
+    bloomPosition: '24% 26%',
+    secondaryBloomColor: 'rgba(255, 128, 148, 0.34)',
+    secondaryBloomPosition: '82% 76%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'gift-2',
+    label: 'Gift 2',
+    background: 'linear-gradient(164deg, #1E64B5 0%, #4C9BD6 46%, #134182 100%)',
+    bloomColor: 'rgba(136, 232, 224, 0.44)',
+    bloomPosition: '74% 24%',
+    secondaryBloomColor: 'rgba(104, 178, 255, 0.34)',
+    secondaryBloomPosition: '18% 76%',
+    bottomBand: true,
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'gift-3',
+    label: 'Letter',
+    background: 'linear-gradient(164deg, #BC7344 0%, #E0A676 48%, #8C4E2B 100%)',
+    bloomColor: 'rgba(255, 228, 182, 0.42)',
+    bloomPosition: '25% 22%',
+    secondaryBloomColor: 'rgba(255, 196, 134, 0.28)',
+    secondaryBloomPosition: '82% 78%',
+    streakStyle: 'soft',
+  },
+  {
+    id: 'next-chapter',
+    label: '2026 · 2027',
+    background: 'linear-gradient(162deg, #FF6A00 0%, #FFAE00 48%, #FF7700 100%)',
+    bloomColor: 'rgba(255, 228, 128, 0.48)',
+    bloomPosition: '78% 26%',
+    secondaryBloomColor: 'rgba(255, 118, 36, 0.45)',
+    secondaryBloomPosition: '16% 80%',
+    streakStyle: 'vivid',
+  },
+  {
+    id: 'finale',
+    label: 'Summary',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
+    id: 'ichigo-ichie',
+    label: 'Ichigo Ichie',
+    fullBleed: true,
+    background: '#0E1226',
+  },
+];
+
+function getSlideImageSrcs(id: SlideId, data: WrappedConfig): string[] {
+  switch (id) {
+    case 'intro':
+    case 'finale':
+      return [data.heroCoverPhoto];
+    case 'week-1':
+      return data.chapters[0]?.photos.slice(0, 2).map((p) => p.src) ?? [];
+    case 'week-2':
+      return data.chapters[1]?.photos.slice(0, 2).map((p) => p.src) ?? [];
+    case 'week-3':
+      return data.chapters[2]?.photos.slice(0, 2).map((p) => p.src) ?? [];
+    case 'week-4':
+      return data.chapters[3]?.photos.slice(0, 2).map((p) => p.src) ?? [];
+    case 'december':
+      return data.chapters[4]?.photos.slice(0, 2).map((p) => p.src) ?? [];
+    case 'science-north':
+      return [data.scienceNorth.imageSrc];
+    case 'vision':
+      return [data.vision.imageSrc];
+    case 'chihiro':
+      return [data.songs.chihiro.coverSrc];
+    case 'partners-in-crime':
+      return [data.partnersInCrime.beforeImageSrc, data.partnersInCrime.afterImageSrc];
+    case 'jellyfish':
+      return [data.songs.jellyfish.coverSrc];
+    case 'new-friends':
+      return [data.newFriends.imageSrc];
+    case 'wildwood':
+      return [data.wildwood.imageSrc];
+    case 'video-moment':
+      return data.videoMoment.posterSrc ? [data.videoMoment.posterSrc] : [];
+    case 'heart-care':
+      return data.heartCare.optionalPhotoSrc ? [data.heartCare.optionalPhotoSrc] : [];
+    case 'favorite-photo':
+      return [data.favoritePhoto.imageSrc];
+    case 'christmas-songs':
+      return [
+        data.christmasSongs.backgroundImageSrc ?? '',
+        data.christmasSongs.herSong.coverSrc,
+        data.christmasSongs.hisSong.coverSrc,
+      ].filter(Boolean);
+    case 'gift-1':
+      return ['/media/illustrations/gift-wrap-1.jpg', data.illustrations[0]?.imageSrc ?? ''].filter(Boolean);
+    case 'gift-2':
+      return ['/media/illustrations/gift-wrap-2.jpg', data.illustrations[1]?.imageSrc ?? ''].filter(Boolean);
+    case 'gift-3':
+      return ['/media/illustrations/gift-wrap-3.jpg'];
+    case 'ichigo-ichie':
+      return [data.ichigoIchie.backgroundImageSrc];
+    default:
+      return [];
+  }
+}
+
 export function StoryShell({
   data,
-  music,
+  onUpdateData,
+  onResetData,
+  autoStartAudio = false,
   canPreviewCountdown = false,
   onShowCountdown,
 }: StoryShellProps) {
@@ -61,131 +376,124 @@ export function StoryShell({
   const [lightboxItem, setLightboxItem] = useState<LightboxItem | null>(null);
   const [unwrappedGifts, setUnwrappedGifts] = useState<Record<string, boolean>>({});
   const [letterOpened, setLetterOpened] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [activeChapterPhotoIndex, setActiveChapterPhotoIndex] = useState(0);
+  const [partnersRevealed, setPartnersRevealed] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [videoAudioPlaying, setVideoAudioPlaying] = useState(false);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const startedFromUnlockRef = useRef(false);
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
-  // Authentic Apple Music Replay '25 sun-drenched chromatic color fields
-  const slides: SlideMeta[] = [
-    {
-      id: 'intro',
-      label: 'Cover',
-      fullBleed: true,
-      background: '#000000',
-    },
-    {
-      id: 'stats',
-      label: '73 Days',
-      background: 'linear-gradient(165deg, #FF9900 0%, #FFB703 44%, #FF6B00 100%)',
-      bloomColor: 'rgba(66, 226, 155, 0.88)',
-      bloomPosition: '20% 34%',
-    },
-    {
-      id: 'sudbury',
-      label: 'Sudbury',
-      background: 'linear-gradient(170deg, #74B3AA 0%, #3E7B77 52%, #599993 100%)',
-      bloomColor: 'rgba(155, 224, 212, 0.4)',
-      bloomPosition: '78% 18%',
-      bottomBand: true,
-    },
-    {
-      id: 'chihiro',
-      label: 'Chihiro',
-      background: 'linear-gradient(170deg, #A3A9AE 0%, #C3C7CC 46%, #858B91 100%)',
-      bloomColor: 'rgba(255, 255, 255, 0.35)',
-      bloomPosition: '22% 24%',
-      bottomBand: true,
-    },
-    {
-      id: 'november',
-      label: 'November',
-      background: 'linear-gradient(165deg, #E84A5F 0%, #FF7D74 48%, #C4344E 100%)',
-      bloomColor: 'rgba(255, 198, 122, 0.45)',
-      bloomPosition: '80% 26%',
-      bottomBand: true,
-    },
-    {
-      id: 'top-moments',
-      label: 'Highlights',
-      background: 'linear-gradient(165deg, #4E73C7 0%, #7396DF 48%, #36529A 100%)',
-      bloomColor: 'rgba(255, 148, 178, 0.38)',
-      bloomPosition: '18% 24%',
-    },
-    {
-      id: 'december',
-      label: 'December',
-      background: 'linear-gradient(165deg, #9C6782 0%, #BF889F 48%, #734862 100%)',
-      bloomColor: 'rgba(255, 212, 186, 0.34)',
-      bloomPosition: '76% 24%',
-      bottomBand: true,
-    },
-    {
-      id: 'gift-1',
-      label: 'Gift 1',
-      background: 'linear-gradient(165deg, #DC4B5A 0%, #F2886B 48%, #B8374B 100%)',
-      bloomColor: 'rgba(255, 224, 150, 0.38)',
-      bloomPosition: '24% 28%',
-      bottomBand: true,
-    },
-    {
-      id: 'gift-2',
-      label: 'Gift 2',
-      background: 'linear-gradient(165deg, #4281B5 0%, #75AFD0 48%, #2E5F8C 100%)',
-      bloomColor: 'rgba(155, 232, 220, 0.36)',
-      bloomPosition: '74% 24%',
-      bottomBand: true,
-    },
-    {
-      id: 'gift-3',
-      label: 'Letter',
-      background: 'linear-gradient(165deg, #C78758 0%, #DFB086 48%, #A2653E 100%)',
-      bloomColor: 'rgba(255, 232, 192, 0.32)',
-      bloomPosition: '25% 22%',
-    },
-    {
-      id: 'next-chapter',
-      label: '2026 · 2027',
-      background: 'linear-gradient(165deg, #FF7300 0%, #FFAE00 50%, #FF8200 100%)',
-      bloomColor: 'rgba(255, 228, 128, 0.42)',
-      bloomPosition: '78% 28%',
-    },
-    {
-      id: 'finale',
-      label: 'Summary',
-      fullBleed: true,
-      background: '#000000',
-    },
-  ];
-
+  const slides = SLIDES;
   const totalSlides = slides.length;
   const activeMeta = slides[currentIndex];
+  const isVideoSlide = activeMeta.id === 'video-moment';
+  const isFullscreenVideoOpen = Boolean(lightboxItem && isVideoSrc(lightboxItem.src));
+  const activeTrackSrc = data.slideAudio[activeMeta.id];
+  const activeStartSec = data.slideAudioStart?.[activeMeta.id] ?? 0;
+  const music = useSlideAudio(
+    activeTrackSrc,
+    data.defaultAudioSrc,
+    isVideoSlide || isFullscreenVideoOpen,
+    activeStartSec
+  );
+
+  useEffect(() => {
+    if (autoStartAudio && !startedFromUnlockRef.current) {
+      startedFromUnlockRef.current = true;
+      music.startPlayback();
+    }
+  }, [autoStartAudio, music]);
 
   const goToSlide = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
+      const nextSlideId = slides[clamped]?.id;
+      const nextIsVideo = nextSlideId === 'video-moment';
+      music.playTrackImmediately(
+        nextSlideId ? data.slideAudio[nextSlideId] : undefined,
+        nextIsVideo,
+        nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
+      );
       if (clamped === currentIndex) return;
       setDirection(clamped > currentIndex ? 1 : -1);
       setCurrentIndex(clamped);
     },
-    [currentIndex, totalSlides]
+    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, music]
   );
 
   const goNext = useCallback(() => {
     if (currentIndex < totalSlides - 1) {
+      const nextIdx = currentIndex + 1;
+      const nextSlideId = slides[nextIdx]?.id;
+      const nextIsVideo = nextSlideId === 'video-moment';
+      music.playTrackImmediately(
+        nextSlideId ? data.slideAudio[nextSlideId] : undefined,
+        nextIsVideo,
+        nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
+      );
       setDirection(1);
-      setCurrentIndex((prev) => prev + 1);
+      setCurrentIndex(nextIdx);
+    } else if (!isVideoSlide) {
+      music.startPlayback();
     }
-  }, [currentIndex, totalSlides]);
+  }, [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, music, isVideoSlide]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) {
+      const prevIdx = currentIndex - 1;
+      const prevSlideId = slides[prevIdx]?.id;
+      const prevIsVideo = prevSlideId === 'video-moment';
+      music.playTrackImmediately(
+        prevSlideId ? data.slideAudio[prevSlideId] : undefined,
+        prevIsVideo,
+        prevSlideId ? (data.slideAudioStart?.[prevSlideId] ?? 0) : 0
+      );
       setDirection(-1);
-      setCurrentIndex((prev) => prev - 1);
+      setCurrentIndex(prevIdx);
+    } else if (!isVideoSlide) {
+      music.startPlayback();
     }
-  }, [currentIndex]);
+  }, [currentIndex, slides, data.slideAudio, data.slideAudioStart, music, isVideoSlide]);
+
+  useEffect(() => {
+    setActiveChapterPhotoIndex(0);
+    setPartnersRevealed(false);
+
+    // Preload & decode the upcoming 2 slides' images in the background for 0ms visual stutter
+    const upcomingIndices = [currentIndex + 1, currentIndex + 2].filter(
+      (idx) => idx < SLIDES.length
+    );
+    const urls = upcomingIndices.flatMap((idx) =>
+      getSlideImageSrcs(SLIDES[idx].id, data)
+    );
+    for (const url of urls) {
+      if (!url || isVideoSrc(url) || preloadedUrlsRef.current.has(url)) continue;
+      preloadedUrlsRef.current.add(url);
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+    }
+  }, [currentIndex, data]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (lightboxItem) return;
+      if (lightboxItem || shareOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         goNext();
@@ -196,7 +504,7 @@ export function StoryShell({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goNext, goPrev, lightboxItem]);
+  }, [goNext, goPrev, lightboxItem, shareOpen]);
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -234,8 +542,8 @@ export function StoryShell({
   };
 
   const renderSlide = () => {
-    switch (currentIndex) {
-      case 0:
+    switch (activeMeta.id) {
+      case 'intro':
         return (
           <IntroSlide
             data={data}
@@ -246,45 +554,102 @@ export function StoryShell({
             }}
           />
         );
-      case 1:
+      case 'stats':
         return <StatsSlide data={data} onOpenLightbox={setLightboxItem} />;
-      case 2:
+      case 'week-1':
         return (
           <MonthChapterSlide
-            chapter={data.months[0]}
-            eyebrowOverride="Where It Started · October"
-            titleOverride="Sudbury"
-            subtitleOverride="Oct 13 · Cambrian College · Wonderland Snoopy & Halloween"
+            chapter={data.chapters[0]}
+            onActivePhotoChange={setActiveChapterPhotoIndex}
             onOpenLightbox={setLightboxItem}
           />
         );
-      case 3:
-        return <OurSongSlide data={data} music={music} />;
-      case 4:
+      case 'week-2':
         return (
           <MonthChapterSlide
-            chapter={data.months[1]}
-            eyebrowOverride="Chapter 02 · November"
-            titleOverride="Stargaze"
-            subtitleOverride="Rooms 201 & 244 · Sushi runs · Wildwood at the cinema"
+            chapter={data.chapters[1]}
+            onActivePhotoChange={setActiveChapterPhotoIndex}
             onOpenLightbox={setLightboxItem}
           />
         );
-      case 5:
+      case 'duo':
+        return <DuoPersonalitySlide data={data} />;
+      case 'science-north':
         return (
-          <TopMomentsSlide data={data} onOpenLightbox={setLightboxItem} />
-        );
-      case 6:
-        return (
-          <MonthChapterSlide
-            chapter={data.months[2]}
-            eyebrowOverride="Chapter 03 · December"
-            titleOverride="Apart, never far"
-            subtitleOverride="Proud of you recovering from surgery — missing you every day"
+          <PhotoSpotlightSlide
+            spotlight={data.scienceNorth}
             onOpenLightbox={setLightboxItem}
           />
         );
-      case 7:
+      case 'almost-kissed':
+        return <AlmostKissedSlide data={data.almostKissed} />;
+      case 'chihiro':
+        return <OurSongSlide song={data.songs.chihiro} music={music} />;
+      case 'partners-in-crime':
+        return (
+          <PartnersInCrimeSlide
+            data={data.partnersInCrime}
+            onRevealedChange={setPartnersRevealed}
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'week-3':
+        return (
+          <MonthChapterSlide
+            chapter={data.chapters[2]}
+            onActivePhotoChange={setActiveChapterPhotoIndex}
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'jellyfish':
+        return <OurSongSlide song={data.songs.jellyfish} music={music} />;
+      case 'week-4':
+        return (
+          <MonthChapterSlide
+            chapter={data.chapters[3]}
+            onActivePhotoChange={setActiveChapterPhotoIndex}
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'new-friends':
+        return <VisionSlide data={data.newFriends} onOpenLightbox={setLightboxItem} />;
+      case 'wildwood':
+        return (
+          <PhotoSpotlightSlide
+            spotlight={data.wildwood}
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'video-moment':
+        return (
+          <VideoMomentSlide
+            moment={data.videoMoment}
+            isMuted={videoMuted}
+            onUnmuteRequest={() => setVideoMuted(false)}
+            onPlayingStateChange={setVideoAudioPlaying}
+          />
+        );
+      case 'heart-care':
+        return <HeartCareSlide moment={data.heartCare} />;
+      case 'favorite-photo':
+        return (
+          <PhotoSpotlightSlide
+            spotlight={data.favoritePhoto}
+            fullBleed
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'december':
+        return (
+          <MonthChapterSlide
+            chapter={data.chapters[4]}
+            onActivePhotoChange={setActiveChapterPhotoIndex}
+            onOpenLightbox={setLightboxItem}
+          />
+        );
+      case 'christmas-songs':
+        return <ChristmasSongsSlide data={data.christmasSongs} music={music} />;
+      case 'gift-1':
         return (
           <IllustrationGiftSlide
             gift={data.illustrations[0]}
@@ -304,7 +669,7 @@ export function StoryShell({
             onOpenLightbox={setLightboxItem}
           />
         );
-      case 8:
+      case 'gift-2':
         return (
           <IllustrationGiftSlide
             gift={data.illustrations[1]}
@@ -324,7 +689,7 @@ export function StoryShell({
             onOpenLightbox={setLightboxItem}
           />
         );
-      case 9:
+      case 'gift-3':
         return (
           <LetterGiftSlide
             letter={data.letter}
@@ -334,19 +699,57 @@ export function StoryShell({
             onCloseEnvelope={() => setLetterOpened(false)}
           />
         );
-      case 10:
-        return <NextChapterSlide data={data} />;
-      case 11:
+      case 'vision':
+        return <VisionSlide data={data.vision} onOpenLightbox={setLightboxItem} />;
+      case 'next-chapter':
+        return <NextChapterSlide data={data} onOpenLightbox={setLightboxItem} />;
+      case 'finale':
+        return <FinaleSlide data={data} onJumpToSlide={goToSlide} />;
+      case 'ichigo-ichie':
       default:
         return (
-          <FinaleSlide
-            data={data}
-            onJumpToSlide={goToSlide}
+          <IchigoIchieSlide
+            closing={data.ichigoIchie}
             onReplay={() => goToSlide(0)}
           />
         );
     }
   };
+
+  const hasOpaqueBgImage =
+    (activeMeta.id === 'christmas-songs' && Boolean(data.christmasSongs.backgroundImageSrc)) ||
+    (activeMeta.id === 'heart-care' && Boolean(data.heartCare.optionalPhotoSrc));
+
+  const shareContext = useMemo(
+    () =>
+      shareOpen
+        ? {
+            slideId: activeMeta.id,
+            slideLabel: activeMeta.label,
+            background: activeMeta.background,
+            bloomColor: activeMeta.bloomColor,
+            bloomPosition: activeMeta.bloomPosition,
+            data,
+            activeChapterPhotoIndex,
+            partnersRevealed,
+            unwrappedGifts,
+            letterOpened,
+          }
+        : null,
+    [
+      shareOpen,
+      activeMeta.id,
+      activeMeta.label,
+      activeMeta.background,
+      activeMeta.bloomColor,
+      activeMeta.bloomPosition,
+      data,
+      activeChapterPhotoIndex,
+      partnersRevealed,
+      unwrappedGifts,
+      letterOpened,
+    ]
+  );
 
   return (
     <div className="relative flex h-dvh w-full items-center justify-center overflow-hidden bg-[#111113]">
@@ -368,14 +771,17 @@ export function StoryShell({
         onTouchEnd={handleTouchEnd}
         className="relative h-dvh w-full sm:h-[min(856px,93dvh)] sm:w-[412px] sm:rounded-[44px] sm:ring-1 sm:ring-white/15 sm:shadow-[0_40px_110px_rgba(0,0,0,0.75)] overflow-hidden bg-black select-none"
       >
-        {/* Vibrant Chromatic Replay Color Field */}
-        {!activeMeta.fullBleed && (
+        {/* Vibrant Chromatic Replay Color Field (skipped on full-bleed or opaque photo slides for 60fps) */}
+        {!activeMeta.fullBleed && !hasOpaqueBgImage && (
           <ReplayColorField
             key={`bg-${activeMeta.id}`}
             background={activeMeta.background}
             bloomColor={activeMeta.bloomColor}
             bloomPosition={activeMeta.bloomPosition}
+            secondaryBloomColor={activeMeta.secondaryBloomColor}
+            secondaryBloomPosition={activeMeta.secondaryBloomPosition}
             bottomBand={activeMeta.bottomBand}
+            streakStyle={activeMeta.streakStyle}
           />
         )}
 
@@ -386,7 +792,7 @@ export function StoryShell({
           className="absolute inset-x-0 top-0 z-30 px-4 pt-[calc(0.875rem+env(safe-area-inset-top))]"
         >
           {/* Thin white story progress bars */}
-          <div className="flex items-center gap-[4px]">
+          <div className="flex items-center gap-[3px]">
             {slides.map((slide, idx) => {
               const isFilled = idx <= currentIndex;
               return (
@@ -410,7 +816,7 @@ export function StoryShell({
             })}
           </div>
 
-          {/* Two-line Replay'26 / Diana left header + right label (exact screenshot layout) */}
+          {/* Two-line Replay'26 / Diana left header + right label */}
           <div className="mt-2 flex items-start justify-between px-1">
             <div className="leading-tight">
               <p className="font-accent text-[14px] text-white">
@@ -421,10 +827,18 @@ export function StoryShell({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 pt-0.5">
-              <span className="font-accent text-[12.5px] text-white/90">
-                3 Months
-              </span>
+            <div className="flex items-center gap-1.5 pt-0.5">
+              {import.meta.env.DEV && onUpdateData && (
+                <button
+                  type="button"
+                  onClick={() => setEditorOpen((prev) => !prev)}
+                  title="Edit slide text (Dev only)"
+                  aria-label="Edit slide text"
+                  className="flex h-7 w-7 items-center justify-center rounded-full replay-icon-btn text-white transition cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              )}
               {canPreviewCountdown && onShowCountdown && (
                 <button
                   type="button"
@@ -440,7 +854,7 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Slide Content */}
+        {/* Slide Content with Authentic Replay '25 Horizontal Momentum Sweep (Pure GPU transform+opacity) */}
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={activeMeta.id}
@@ -449,56 +863,86 @@ export function StoryShell({
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.48, ease: APPLE_EASE }}
-            className="relative z-20 h-full w-full"
+            transition={{ duration: 0.34, ease: REPLAY_SWEEP_EASE }}
+            className="relative z-20 h-full w-full will-change-transform"
           >
             {renderSlide()}
           </motion.div>
         </AnimatePresence>
 
-        {/* Exact Apple Music Replay '25 Bottom-Right Subtle Translucent Controls */}
+        {/* Authentic Apple Music Replay '25 Symmetric Bottom Corner Pills (Volume left, Replay right) */}
         <div
           data-interactive="true"
           onClick={(e) => e.stopPropagation()}
-          className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] right-5 z-30 flex items-center gap-2"
+          className="pointer-events-none absolute inset-x-5 bottom-[calc(0.95rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between"
         >
           <button
             type="button"
-            onClick={music.togglePlay}
-            aria-label={music.isPlaying ? 'Mute audio' : 'Play audio'}
-            title={
-              music.audioAvailable
-                ? music.isPlaying
-                  ? 'Pause Chihiro'
-                  : 'Play Chihiro'
-                : 'Add public/media/audio/our-song.mp3'
+            onClick={() => {
+              if (isVideoSlide) {
+                setVideoMuted((prev) => !prev);
+              } else {
+                music.togglePlay();
+              }
+            }}
+            aria-label={
+              isVideoSlide
+                ? videoMuted
+                  ? 'Unmute video'
+                  : 'Mute video'
+                : music.isPlaying
+                  ? 'Mute audio'
+                  : 'Play audio'
             }
-            className="flex h-8 w-8 items-center justify-center rounded-full replay-icon-btn text-white transition cursor-pointer"
+            title={
+              isVideoSlide
+                ? videoMuted
+                  ? 'Unmute video sound'
+                  : 'Mute video sound'
+                : music.audioAvailable
+                  ? music.isPlaying
+                    ? 'Pause music'
+                    : 'Play music'
+                  : `Drop MP3 at ${music.currentTrackSrc ?? '/media/audio/intro.mp3'}`
+            }
+            className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full replay-icon-btn text-white transition active:scale-92 cursor-pointer"
           >
-            {music.isPlaying ? (
+            {(isVideoSlide ? videoAudioPlaying && !videoMuted : music.isPlaying) ? (
               <span className="flex h-3 items-end gap-[2px]">
                 <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0s' }} />
                 <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.2s' }} />
                 <span className="apple-wave-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: '0.35s' }} />
               </span>
-            ) : music.audioAvailable ? (
-              <Volume2 className="h-3.5 w-3.5" />
+            ) : (isVideoSlide ? !videoMuted : music.audioAvailable) ? (
+              <Volume2 className="h-4 w-4" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5 opacity-80" />
+              <VolumeX className="h-4 w-4 opacity-80" />
             )}
           </button>
 
-          {currentIndex > 0 && (
+          <div className="pointer-events-auto flex items-center gap-2">
             <button
               type="button"
-              onClick={() => goToSlide(0)}
-              aria-label="Back to cover"
-              title="Back to start"
-              className="flex h-8 w-8 items-center justify-center rounded-full replay-icon-btn text-white transition cursor-pointer"
+              onClick={() => setShareOpen(true)}
+              aria-label="Share slide to Instagram Stories or social media"
+              title="Share Story Card"
+              className="flex h-9 w-9 items-center justify-center rounded-full replay-icon-btn text-white transition active:scale-92 cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <Share className="h-4 w-4" />
             </button>
-          )}
+
+            {currentIndex > 0 && (
+              <button
+                type="button"
+                onClick={() => goToSlide(0)}
+                aria-label="Back to cover"
+                title="Back to start"
+                className="flex h-9 w-9 items-center justify-center rounded-full replay-icon-btn text-white transition active:scale-92 cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -513,8 +957,33 @@ export function StoryShell({
         <ChevronRight className="h-5 w-5" />
       </button>
 
-      {/* Lightbox Modal */}
-      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      {/* Lazy-Loaded Modals (0 bytes parsed until user opens them) */}
+      <Suspense fallback={null}>
+        {lightboxItem && (
+          <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
+        )}
+
+        {shareOpen && (
+          <ShareSlideModal
+            open={shareOpen}
+            context={shareContext}
+            onClose={() => setShareOpen(false)}
+          />
+        )}
+
+        {import.meta.env.DEV && DevTextEditor && editorOpen && onUpdateData && onResetData && (
+          <DevTextEditor
+            open={editorOpen}
+            activeSlideId={activeMeta.id}
+            activeSlideLabel={activeMeta.label}
+            data={data}
+            onChange={onUpdateData}
+            onReset={onResetData}
+            onPreviewAudioStart={(sec) => music.seekTo(sec)}
+            onClose={() => setEditorOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

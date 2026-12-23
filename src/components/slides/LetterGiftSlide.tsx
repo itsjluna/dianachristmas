@@ -1,6 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
-import { APPLE_EASE, MaskedLine } from '../MotionPrimitives';
+import {
+  APPLE_EASE,
+  MaskedLine,
+  REPLAY_SWEEP_EASE,
+  ReplayHorizontalSweep,
+} from '../MotionPrimitives';
 import type { LetterGift } from '../../data/wrappedData';
 
 interface LetterGiftSlideProps {
@@ -11,6 +16,8 @@ interface LetterGiftSlideProps {
   onCloseEnvelope: () => void;
 }
 
+const LETTER_WRAP_TEXTURE = '/media/illustrations/gift-wrap-3.jpg';
+
 export function LetterGiftSlide({
   letter,
   recipientName,
@@ -19,7 +26,7 @@ export function LetterGiftSlide({
   onCloseEnvelope,
 }: LetterGiftSlideProps) {
   return (
-    <div className="relative flex h-full w-full flex-col justify-between px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(3.75rem+env(safe-area-inset-bottom))]">
+    <div className="relative flex h-full w-full flex-col justify-between px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.35rem+env(safe-area-inset-bottom))]">
       {/* Left-aligned clean Replay header directly on warm sand-apricot field */}
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -50,7 +57,7 @@ export function LetterGiftSlide({
         )}
       </div>
 
-      {/* Minimal Editorial Letter Cover -> Crisp Clean Reading Sheet */}
+      {/* Nordic Knit Holiday Letter Card -> Crisp Clean Reading Sheet */}
       <div
         data-interactive="true"
         onClick={(e) => e.stopPropagation()}
@@ -61,40 +68,57 @@ export function LetterGiftSlide({
             <motion.button
               key="closed-letter"
               type="button"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 1.03, filter: 'blur(8px)' }}
-              transition={{ duration: 0.55, ease: APPLE_EASE }}
+              initial={{ opacity: 0, x: 44, scale: 0.93 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.04 }}
+              transition={{ duration: 0.56, ease: REPLAY_SWEEP_EASE }}
               whileTap={{ scale: 0.98 }}
               onClick={onOpen}
-              className="group relative flex w-full aspect-square max-h-[min(340px,44dvh)] max-w-[min(340px,44dvh)] mx-auto flex-col justify-between rounded-[14px] bg-[#FAF6EF] text-[#1D1612] p-6 sm:p-7 text-left shadow-[0_24px_55px_rgba(0,0,0,0.24)] cursor-pointer"
+              className="group relative mx-auto w-full aspect-square max-h-[min(324px,41dvh)] max-w-[min(324px,41dvh)] rounded-[22px] text-left shadow-[0_24px_56px_rgba(0,0,0,0.3)] cursor-pointer will-change-transform"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-accent text-[11.5px] uppercase text-[#8A6D57]">
-                  Personal Note
-                </span>
-                <span className="font-accent text-[11.5px] text-[#8A6D57]">
-                  {letter.dateLabel}
-                </span>
+              {/* Razor-smooth rounded clip matching Gift 1 & Gift 2 */}
+              <div
+                style={{ clipPath: 'inset(0 round 22px)' }}
+                className="relative flex h-full w-full flex-col justify-end overflow-hidden rounded-[22px] bg-[#FAF6EF] p-4"
+              >
+                {/* Full-bleed Nordic Fair-Isle knit letter card texture */}
+                <img
+                  src={LETTER_WRAP_TEXTURE}
+                  alt="Christmas letter card"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03] select-none"
+                />
+
+                <ReplayHorizontalSweep delay={0.18} />
+
+                {/* Subtle top sheen & bottom depth so the address label pops cleanly */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/22"
+                />
+
+                {/* Crisp Editorial Paper Address Label over the Nordic texture */}
+                <div className="relative z-10 flex items-end justify-between gap-3 rounded-[14px] bg-[#FAF6EF]/95 px-4 py-3.5 shadow-[0_12px_28px_rgba(0,0,0,0.22)] ring-1 ring-[#B82032]/15 backdrop-blur-sm">
+                  <div className="min-w-0">
+                    <p className="font-display text-[26px] leading-[1.04] text-[#1D1612]">
+                      For {recipientName}
+                    </p>
+                    <p className="mt-1 text-[12px] leading-snug text-[#6B5444] line-clamp-2">
+                      {letter.envelopeSubtitle}
+                    </p>
+                  </div>
+
+                  <span className="shrink-0 rounded-full bg-[#1D1612] text-white px-4 py-2 font-accent text-[12px] shadow-md transition group-hover:scale-105">
+                    Open
+                  </span>
+                </div>
               </div>
 
-              <div>
-                <p className="font-display text-[36px] leading-[1.02] text-[#1D1612]">
-                  For {recipientName}
-                </p>
-                <p className="mt-2 text-[14px] text-[#6B5444]">
-                  {letter.envelopeSubtitle}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-[#E5DACB] pt-4">
-                <span className="text-[13.5px] text-[#574336]">
-                  Read your Christmas letter
-                </span>
-                <span className="rounded-full bg-[#1D1612] text-white px-4 py-1.5 font-accent text-[12px] transition group-hover:scale-105">
-                  Open
-                </span>
-              </div>
+              {/* Crisp outer specular rim */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[22px] ring-1 ring-inset ring-white/35"
+              />
             </motion.button>
           ) : (
             <motion.div
@@ -102,9 +126,18 @@ export function LetterGiftSlide({
               initial={{ opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.6, ease: APPLE_EASE }}
-              className="flex h-full max-h-[460px] w-full flex-col overflow-hidden rounded-[14px] bg-[#FAF6EF] text-[#1D1612] shadow-[0_24px_55px_rgba(0,0,0,0.26)]"
+              transition={{ duration: 0.54, ease: APPLE_EASE }}
+              className="flex h-full max-h-[450px] w-full flex-col overflow-hidden rounded-[18px] bg-[#FAF6EF] text-[#1D1612] shadow-[0_24px_55px_rgba(0,0,0,0.28)]"
             >
+              {/* Delicate Nordic knit header trim across the opened letter */}
+              <div className="relative h-4 w-full shrink-0 overflow-hidden border-b border-[#E5DACB]">
+                <img
+                  src={LETTER_WRAP_TEXTURE}
+                  alt=""
+                  className="h-full w-full object-cover object-[50%_28%] select-none"
+                />
+              </div>
+
               <div
                 onPointerDown={(e) => e.stopPropagation()}
                 className="apple-scroll flex-1 overflow-y-auto px-6 py-6 space-y-4"
