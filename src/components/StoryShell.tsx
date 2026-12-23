@@ -399,11 +399,14 @@ export function StoryShell({
   const isFullscreenVideoOpen = Boolean(lightboxItem && isVideoSrc(lightboxItem.src));
   const activeTrackSrc = data.slideAudio[activeMeta.id];
   const activeStartSec = data.slideAudioStart?.[activeMeta.id] ?? 0;
+  const nextSlideMeta = slides[currentIndex + 1];
+  const nextTrackSrc = nextSlideMeta ? data.slideAudio[nextSlideMeta.id] : undefined;
   const music = useSlideAudio(
     activeTrackSrc,
     data.defaultAudioSrc,
     isVideoSlide || isFullscreenVideoOpen,
-    activeStartSec
+    activeStartSec,
+    nextTrackSrc
   );
 
   useEffect(() => {

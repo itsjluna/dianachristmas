@@ -27,7 +27,7 @@ export function ChristmasSongsSlide({ data, music }: ChristmasSongsSlideProps) {
     if (isThisPlaying) {
       music.togglePlay();
     } else {
-      music.playTrackImmediately(track.audioSrc, false, track.startSeconds ?? 0);
+      music.playTrackImmediately(track.audioSrc, false, track.startSeconds ?? 0, true);
     }
   };
 

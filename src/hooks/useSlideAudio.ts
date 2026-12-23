@@ -11,11 +11,13 @@ export interface MusicController {
   playTrackImmediately: (
     trackSrc: string | undefined,
     suppress?: boolean,
-    startSeconds?: number
+    startSeconds?: number,
+    immediate?: boolean
   ) => void;
 }
 
 const TARGET_VOLUME = 0.7;
+const SWIPE_HANDOFF_MS = 250;
 
 function toSafeAudioUrl(rawPath: string): string {
   return rawPath
@@ -25,20 +27,23 @@ function toSafeAudioUrl(rawPath: string): string {
 }
 
 /**
- * Full-song looping background audio engine built on ONE persistent HTMLAudioElement.
- * - Reliably honors `startSeconds` across loadedmetadata, canplay, and play() resolution
- *   (handling byte-range MP3 streams on Vite dev & Vercel CDN without resetting to 0:00).
- * - Updates live when editing `Start At (seconds)` in the Dev Slide Editor.
- * - Remembers each track's playback position when switching away and returning.
- * - Keeps the current song playing seamlessly on slides with empty `slideAudio[id]`.
+ * High-performance full-song looping background audio engine on ONE persistent HTMLAudioElement.
+ * - Keeps the 240ms slide swipe transition 100% free of audio teardown & React re-render stalls:
+ *   fades the outgoing song smoothly, debounces rapid slide taps, and swaps MP3s cleanly
+ *   right as the slide lands (while still unlocking synchronously on the very first tap for iOS Safari).
+ * - Silently prefetches the next slide's MP3 metadata into browser cache so startSeconds seeking is instant.
+ * - Reliably honors `startSeconds`, remembers playback positions, and loops seamlessly.
  */
 export function useSlideAudio(
   activeTrackSrc: string | undefined,
   fallbackTrackSrc?: string,
   suppressPlayback = false,
-  activeStartSeconds = 0
+  activeStartSeconds = 0,
+  nextTrackSrc?: string
 ): MusicController {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const prefetchAudioRef = useRef<HTMLAudioElement | null>(null);
+  const prefetchedSrcRef = useRef<string | null>(null);
   const loadedSrcRef = useRef<string | null>(null);
   const savedPositionsRef = useRef<Map<string, number>>(new Map());
   const pendingSeekRef = useRef<{ src: string; time: number } | null>(null);
@@ -48,6 +53,7 @@ export function useSlideAudio(
   });
   const fadeRafRef = useRef<number | null>(null);
   const deferredSwitchRef = useRef<number | null>(null);
+  const isSwitchingTrackRef = useRef<boolean>(false);
   const unlockedRef = useRef<boolean>(false);
   const mutedRef = useRef<boolean>(false);
 
@@ -75,7 +81,7 @@ export function useSlideAudio(
   }, []);
 
   const rampVolume = useCallback(
-    (audio: HTMLAudioElement, targetVol: number, durationMs = 280, onDone?: () => void) => {
+    (audio: HTMLAudioElement, targetVol: number, durationMs = 260, onDone?: () => void) => {
       clearFade();
       const startVol = audio.volume;
       const startTime = performance.now();
@@ -110,7 +116,6 @@ export function useSlideAudio(
       if (Math.abs(el.currentTime - clamped) > 0.6) {
         el.currentTime = clamped;
       }
-      // Clear pending once audio has accepted the seek
       if (Math.abs(el.currentTime - clamped) <= 1.2 || clamped === 0) {
         pendingSeekRef.current = null;
       }
@@ -128,24 +133,29 @@ export function useSlideAudio(
       el.setAttribute('playsinline', 'true');
 
       el.addEventListener('loadedmetadata', () => {
-        setAudioAvailable(true);
+        setAudioAvailable((prev) => (prev ? prev : true));
         applyPendingSeek(el);
       });
       el.addEventListener('canplay', () => {
-        setAudioAvailable(true);
+        setAudioAvailable((prev) => (prev ? prev : true));
         applyPendingSeek(el);
       });
       el.addEventListener('playing', () => {
-        setAudioAvailable(true);
-        setIsPlaying(true);
+        isSwitchingTrackRef.current = false;
+        setAudioAvailable((prev) => (prev ? prev : true));
+        setIsPlaying((prev) => (prev ? prev : true));
         applyPendingSeek(el);
       });
       el.addEventListener('play', () => {
-        setAudioAvailable(true);
-        setIsPlaying(true);
+        isSwitchingTrackRef.current = false;
+        setAudioAvailable((prev) => (prev ? prev : true));
+        setIsPlaying((prev) => (prev ? prev : true));
       });
       el.addEventListener('pause', () => {
-        setIsPlaying(false);
+        // Suppress intermediate React re-render while actively swapping from Song A -> Song B
+        if (!isSwitchingTrackRef.current) {
+          setIsPlaying((prev) => (prev ? false : prev));
+        }
       });
       el.addEventListener('ended', () => {
         if (!mutedRef.current && unlockedRef.current) {
@@ -155,6 +165,7 @@ export function useSlideAudio(
         }
       });
       el.addEventListener('error', () => {
+        isSwitchingTrackRef.current = false;
         setAudioAvailable(false);
         setIsPlaying(false);
       });
@@ -187,6 +198,7 @@ export function useSlideAudio(
       const audio = getAudio();
 
       if (suppress) {
+        isSwitchingTrackRef.current = false;
         clearFade();
         if (loadedSrcRef.current && !Number.isNaN(audio.currentTime)) {
           savedPositionsRef.current.set(loadedSrcRef.current, audio.currentTime);
@@ -197,9 +209,10 @@ export function useSlideAudio(
       }
 
       const targetSrc = resolveEffectiveTrack(slideTrack);
-      setCurrentTrackSrc(targetSrc);
+      setCurrentTrackSrc((prev) => (prev === targetSrc ? prev : targetSrc));
 
       if (!targetSrc) {
+        isSwitchingTrackRef.current = false;
         clearFade();
         audio.pause();
         setAudioAvailable(false);
@@ -220,12 +233,12 @@ export function useSlideAudio(
           savedPositionsRef.current.set(loadedSrcRef.current, audio.currentTime);
         }
 
+        isSwitchingTrackRef.current = shouldPlay && !mutedRef.current;
         clearFade();
         audio.pause();
 
         const safeUrl = toSafeAudioUrl(targetSrc);
         const saved = savedPositionsRef.current.get(targetSrc);
-        // Respect explicit startSeconds if this is the first play or saved position was before it
         const resumeAt =
           saved !== undefined && saved >= safeStart ? saved : safeStart;
 
@@ -233,11 +246,10 @@ export function useSlideAudio(
         lastStartSecRef.current = { src: targetSrc, start: safeStart };
         pendingSeekRef.current = resumeAt > 0 ? { src: targetSrc, time: resumeAt } : null;
 
+        // Assigning src automatically initiates loading (avoiding redundant double-reset via audio.load())
         audio.src = safeUrl;
-        audio.load();
-        setAudioAvailable(true);
+        setAudioAvailable((prev) => (prev ? prev : true));
       } else if (startMarkChanged) {
-        // Live update when tuning "Start At (seconds)" on the currently active slide!
         lastStartSecRef.current = { src: targetSrc, start: safeStart };
         savedPositionsRef.current.delete(targetSrc);
         pendingSeekRef.current = { src: targetSrc, time: safeStart };
@@ -247,27 +259,31 @@ export function useSlideAudio(
       if (shouldPlay && !mutedRef.current) {
         unlockedRef.current = true;
         if (!isSameTrack || audio.paused) {
-          audio.volume = isSameTrack && audio.volume > 0.1 ? audio.volume : 0.08;
+          audio.volume = isSameTrack && audio.volume > 0.1 ? audio.volume : 0.06;
           audio
             .play()
             .then(() => {
-              setAudioAvailable(true);
-              setIsPlaying(true);
+              isSwitchingTrackRef.current = false;
+              setAudioAvailable((prev) => (prev ? prev : true));
+              setIsPlaying((prev) => (prev ? prev : true));
               applyPendingSeek(audio);
-              rampVolume(audio, TARGET_VOLUME, 320);
+              rampVolume(audio, TARGET_VOLUME, 280);
             })
             .catch(() => {
+              isSwitchingTrackRef.current = false;
               setIsPlaying(false);
             });
         } else if (audio.volume < TARGET_VOLUME) {
-          rampVolume(audio, TARGET_VOLUME, 240);
+          rampVolume(audio, TARGET_VOLUME, 220);
         }
+      } else {
+        isSwitchingTrackRef.current = false;
       }
     },
     [applyPendingSeek, clearFade, getAudio, rampVolume, resolveEffectiveTrack]
   );
 
-  // Sync track & startSeconds when active slide changes (skip duplicate sync if deferred switch is already queued)
+  // Sync track & startSeconds when active slide changes (skip duplicate sync if debounced handoff is queued)
   useEffect(() => {
     if (deferredSwitchRef.current !== null && !suppressPlayback) {
       return;
@@ -280,6 +296,31 @@ export function useSlideAudio(
     );
   }, [activeTrackSrc, suppressPlayback, activeStartSeconds, loadAndMaybePlay]);
 
+  // Warm-prefetch the upcoming slide's MP3 header/metadata quietly after the current slide settles
+  useEffect(() => {
+    const cleanNext = nextTrackSrc?.trim();
+    if (
+      !cleanNext ||
+      cleanNext === loadedSrcRef.current ||
+      cleanNext === prefetchedSrcRef.current
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!prefetchAudioRef.current) {
+        const pre = document.createElement('audio');
+        pre.preload = 'metadata';
+        pre.muted = true;
+        prefetchAudioRef.current = pre;
+      }
+      prefetchedSrcRef.current = cleanNext;
+      prefetchAudioRef.current.src = toSafeAudioUrl(cleanNext);
+    }, 380);
+
+    return () => window.clearTimeout(timer);
+  }, [nextTrackSrc]);
+
   useEffect(() => {
     return () => {
       clearFade();
@@ -287,17 +328,22 @@ export function useSlideAudio(
       if (audioRef.current) {
         audioRef.current.pause();
       }
+      if (prefetchAudioRef.current) {
+        prefetchAudioRef.current.src = '';
+      }
     };
   }, [clearFade, clearDeferredSwitch]);
 
   const startPlayback = useCallback(() => {
+    clearDeferredSwitch();
     if (mutedRef.current || suppressPlayback) return;
     unlockedRef.current = true;
     loadAndMaybePlay(activeTrackSrc, true, false, activeStartSeconds);
-  }, [activeTrackSrc, activeStartSeconds, suppressPlayback, loadAndMaybePlay]);
+  }, [activeTrackSrc, activeStartSeconds, suppressPlayback, clearDeferredSwitch, loadAndMaybePlay]);
 
   const seekTo = useCallback(
     (seconds: number) => {
+      clearDeferredSwitch();
       const audio = getAudio();
       const targetSrc = loadedSrcRef.current;
       if (!targetSrc) return;
@@ -317,11 +363,16 @@ export function useSlideAudio(
           .catch(() => {});
       }
     },
-    [applyPendingSeek, getAudio, rampVolume]
+    [applyPendingSeek, clearDeferredSwitch, getAudio, rampVolume]
   );
 
   const playTrackImmediately = useCallback(
-    (trackSrc: string | undefined, suppress = false, startSeconds = 0) => {
+    (
+      trackSrc: string | undefined,
+      suppress = false,
+      startSeconds = 0,
+      immediate = false
+    ) => {
       clearDeferredSwitch();
       if (suppress) {
         loadAndMaybePlay(undefined, false, true, 0);
@@ -329,22 +380,34 @@ export function useSlideAudio(
       }
       if (mutedRef.current) return;
 
-      // On first user gesture, start synchronously so iOS Safari unlocks playback.
-      // Once unlocked, defer track swap by 1 frame so the slide swipe animation paints first with zero stall.
-      if (!unlockedRef.current) {
+      const resolvedTarget = resolveEffectiveTrack(trackSrc);
+      const isSameTrack = resolvedTarget !== null && loadedSrcRef.current === resolvedTarget;
+
+      // Same track or first unlock or explicit button click -> handle cleanly without waiting
+      if (!unlockedRef.current || immediate || isSameTrack) {
         unlockedRef.current = true;
         loadAndMaybePlay(trackSrc, true, false, startSeconds);
-      } else {
-        deferredSwitchRef.current = window.setTimeout(() => {
-          deferredSwitchRef.current = null;
-          loadAndMaybePlay(trackSrc, true, false, startSeconds);
-        }, 24);
+        return;
       }
+
+      // Different song during slide navigation:
+      // 1) Gently dip outgoing song volume during the 240ms visual swipe (zero DOM/decoder churn)
+      // 2) Debounce rapid taps & swap MP3 cleanly right as the swipe finishes landing!
+      const audio = audioRef.current;
+      if (audio && !audio.paused && audio.volume > 0.08) {
+        rampVolume(audio, 0.04, 180);
+      }
+
+      deferredSwitchRef.current = window.setTimeout(() => {
+        deferredSwitchRef.current = null;
+        loadAndMaybePlay(trackSrc, true, false, startSeconds);
+      }, SWIPE_HANDOFF_MS);
     },
-    [clearDeferredSwitch, loadAndMaybePlay]
+    [clearDeferredSwitch, loadAndMaybePlay, rampVolume, resolveEffectiveTrack]
   );
 
   const togglePlay = useCallback(() => {
+    clearDeferredSwitch();
     const audio = getAudio();
 
     if (audio.paused) {
@@ -363,7 +426,7 @@ export function useSlideAudio(
         setIsPlaying(false);
       });
     }
-  }, [activeTrackSrc, activeStartSeconds, getAudio, loadAndMaybePlay, rampVolume]);
+  }, [activeTrackSrc, activeStartSeconds, clearDeferredSwitch, getAudio, loadAndMaybePlay, rampVolume]);
 
   return useMemo(
     () => ({
