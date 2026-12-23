@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { APPLE_EASE, MaskedLine, REPLAY_SWEEP_EASE } from '../MotionPrimitives';
 import { isVideoSrc } from '../../utils/media';
@@ -14,7 +14,7 @@ const BUBBLE_SLOTS = [
   { right: '-22px', bottom: '12%', size: 64, floatClass: 'replay-float-b', delay: 0.24 },
 ];
 
-export function DuoPersonalitySlide({ data }: DuoPersonalitySlideProps) {
+export const DuoPersonalitySlide = memo(function DuoPersonalitySlide({ data }: DuoPersonalitySlideProps) {
   const { duo, recipientName, senderName } = data;
 
   // Gather real photos for Replay '25 floating circular portrait bubbles
@@ -149,4 +149,4 @@ export function DuoPersonalitySlide({ data }: DuoPersonalitySlideProps) {
       </motion.p>
     </div>
   );
-}
+});

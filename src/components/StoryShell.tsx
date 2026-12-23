@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Lock, Pencil, RotateCcw, Share, Volume2, Vol
 import type { SlideId, WrappedConfig } from '../data/wrappedData';
 import { useSlideAudio } from '../hooks/useSlideAudio';
 import { isVideoSrc } from '../utils/media';
-import { APPLE_EASE, REPLAY_SWEEP_EASE, ReplayColorField, type StreakStyle } from './MotionPrimitives';
+import { REPLAY_SWEEP_EASE, ReplayColorField, type StreakStyle } from './MotionPrimitives';
 import type { LightboxItem } from './LightboxModal';
 import { IntroSlide } from './slides/IntroSlide';
 import { StatsSlide } from './slides/StatsSlide';
@@ -60,7 +60,7 @@ interface SlideMeta {
 const slideVariants = {
   enter: (direction: number) => ({
     opacity: 0,
-    x: direction > 0 ? '68%' : '-68%',
+    x: direction > 0 ? '56%' : '-56%',
   }),
   center: {
     opacity: 1,
@@ -68,7 +68,7 @@ const slideVariants = {
   },
   exit: (direction: number) => ({
     opacity: 0,
-    x: direction > 0 ? '-42%' : '42%',
+    x: direction > 0 ? '-38%' : '38%',
   }),
 };
 
@@ -387,8 +387,12 @@ export function StoryShell({
     startTime: number;
     lockedAxis: 'none' | 'x' | 'y';
     lastDx: number;
+    moved: boolean;
+    stageLeft: number;
+    stageWidth: number;
   } | null>(null);
   const suppressNextClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
   const startedFromUnlockRef = useRef(false);
   const preloadedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
@@ -472,29 +476,33 @@ export function StoryShell({
     setActiveChapterPhotoIndex(0);
     setPartnersRevealed(false);
 
-    // Preload & keep decoded bitmaps hot for previous + next 2 slides (0ms visual stutter in either direction)
-    const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
-      (idx) => idx >= 0 && idx < SLIDES.length
-    );
-    const urls = neighborIndices.flatMap((idx) =>
-      getSlideImageSrcs(SLIDES[idx].id, data)
-    );
-    const cache = preloadedImagesRef.current;
-    for (const url of urls) {
-      if (!url || isVideoSrc(url) || cache.has(url)) continue;
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => {});
+    // Defer neighbor preloading until AFTER the 210ms swipe animation settles
+    // so image decoding never competes with frame 1 of the slide transition!
+    const timer = window.setTimeout(() => {
+      const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
+        (idx) => idx >= 0 && idx < SLIDES.length
+      );
+      const urls = neighborIndices.flatMap((idx) =>
+        getSlideImageSrcs(SLIDES[idx].id, data)
+      );
+      const cache = preloadedImagesRef.current;
+      for (const url of urls) {
+        if (!url || isVideoSrc(url) || cache.has(url)) continue;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {});
+        }
+        cache.set(url, img);
+        if (cache.size > 18) {
+          const oldestKey = cache.keys().next().value;
+          if (oldestKey) cache.delete(oldestKey);
+        }
       }
-      cache.set(url, img);
-      // Keep cache bounded so mobile RAM stays lean
-      if (cache.size > 18) {
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey) cache.delete(oldestKey);
-      }
-    }
+    }, 280);
+
+    return () => window.clearTimeout(timer);
   }, [currentIndex, data]);
 
   useEffect(() => {
@@ -522,6 +530,7 @@ export function StoryShell({
   }, [goNext, goPrev, lightboxItem, shareOpen]);
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Taps are already handled instantaneously on pointerup; this fallback handles keyboard/assistive clicks
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
       return;
@@ -545,16 +554,23 @@ export function StoryShell({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.closest('button, a, input, textarea, [data-no-swipe="true"]')) {
+    if (
+      target.closest('[data-interactive="true"]') ||
+      target.closest('button, a, input, textarea, [data-no-swipe="true"]')
+    ) {
       swipeRef.current = null;
       return;
     }
+    const rect = e.currentTarget.getBoundingClientRect();
     swipeRef.current = {
       startX: e.clientX,
       startY: e.clientY,
       startTime: performance.now(),
       lockedAxis: 'none',
       lastDx: 0,
+      moved: false,
+      stageLeft: rect.left,
+      stageWidth: rect.width,
     };
   };
 
@@ -563,6 +579,9 @@ export function StoryShell({
     if (!s) return;
     const dx = e.clientX - s.startX;
     const dy = e.clientY - s.startY;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      s.moved = true;
+    }
 
     if (s.lockedAxis === 'none') {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
@@ -590,28 +609,53 @@ export function StoryShell({
     }
   };
 
-  const finishPointerSwipe = () => {
+  const finishPointerSwipe = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = swipeRef.current;
     swipeRef.current = null;
     if (!s) return;
 
     const dx = s.lastDx;
     const track = stageTrackRef.current;
-    if (track) {
-      track.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+    if (track && s.lockedAxis === 'x') {
+      track.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
       track.style.transform = 'translate3d(0px, 0, 0)';
+    }
+
+    const elapsedMs = Math.max(1, performance.now() - s.startTime);
+
+    const markSuppressClick = () => {
+      suppressNextClickRef.current = true;
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+      suppressTimerRef.current = window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+        suppressTimerRef.current = null;
+      }, 320);
+    };
+
+    // 1. Instant tap directly on pointerup (eliminates synthetic click delay on mobile & desktop!)
+    if (!s.moved && s.lockedAxis === 'none' && elapsedMs < 450 && e.type === 'pointerup') {
+      markSuppressClick();
+
+      const tapX = e.clientX - s.stageLeft;
+      if (currentIndex === 0) {
+        music.startPlayback();
+        goNext();
+      } else if (tapX < s.stageWidth * 0.5) {
+        goPrev();
+      } else {
+        goNext();
+      }
+      return;
     }
 
     if (s.lockedAxis !== 'x') return;
 
-    const elapsedMs = Math.max(1, performance.now() - s.startTime);
-    const velocity = Math.abs(dx) / elapsedMs; // px per ms
-
-    if (Math.abs(dx) > 36 || (Math.abs(dx) > 18 && velocity > 0.35)) {
-      suppressNextClickRef.current = true;
-      window.setTimeout(() => {
-        suppressNextClickRef.current = false;
-      }, 280);
+    // 2. Horizontal swipe commit
+    const velocity = Math.abs(dx) / elapsedMs;
+    if (Math.abs(dx) > 34 || (Math.abs(dx) > 16 && velocity > 0.32)) {
+      markSuppressClick();
       if (dx < 0) goNext();
       else goPrev();
     }
@@ -867,7 +911,7 @@ export function StoryShell({
           onClick={(e) => e.stopPropagation()}
           className="absolute inset-x-0 top-0 z-30 px-4 pt-[calc(0.875rem+env(safe-area-inset-top))]"
         >
-          {/* Thin white story progress bars */}
+          {/* GPU-only scaleX story progress bars (zero layout reflow & zero Framer Motion subscriptions) */}
           <div className="flex items-center gap-[3px]">
             {slides.map((slide, idx) => {
               const isFilled = idx <= currentIndex;
@@ -880,11 +924,11 @@ export function StoryShell({
                   className="relative h-3 flex-1 flex items-center cursor-pointer"
                 >
                   <span className="h-[2.5px] w-full overflow-hidden rounded-full bg-white/35">
-                    <motion.span
-                      initial={false}
-                      animate={{ width: isFilled ? '100%' : '0%' }}
-                      transition={{ duration: 0.35, ease: APPLE_EASE }}
-                      className="block h-full rounded-full bg-white"
+                    <span
+                      style={{
+                        transform: isFilled ? 'scaleX(1)' : 'scaleX(0)',
+                      }}
+                      className="block h-full w-full origin-left rounded-full bg-white transition-transform duration-200 ease-out"
                     />
                   </span>
                 </button>
@@ -943,7 +987,7 @@ export function StoryShell({
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.24, ease: REPLAY_SWEEP_EASE }}
+              transition={{ duration: 0.21, ease: REPLAY_SWEEP_EASE }}
               className="absolute inset-0 h-full w-full will-change-transform"
             >
               {renderSlide()}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Expand, VolumeX } from 'lucide-react';
 import {
@@ -40,7 +40,7 @@ const cardVariants = {
   }),
 };
 
-export function MonthChapterSlide({
+export const MonthChapterSlide = memo(function MonthChapterSlide({
   chapter,
   eyebrowOverride,
   titleOverride,
@@ -220,4 +220,4 @@ export function MonthChapterSlide({
       </div>
     </div>
   );
-}
+});

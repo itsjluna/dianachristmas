@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { APPLE_EASE, MaskedLine, REPLAY_SWEEP_EASE, RollingNumber } from '../MotionPrimitives';
 import { isVideoSrc } from '../../utils/media';
@@ -13,7 +13,7 @@ interface DisplayTile {
   alt: string;
 }
 
-export function StatsSlide({ data }: StatsSlideProps) {
+export const StatsSlide = memo(function StatsSlide({ data }: StatsSlideProps) {
   // Memoize marquee rows so transitions never rebuild tile arrays mid-animation
   const rows = useMemo(() => {
     const pool: DisplayTile[] = [
@@ -160,4 +160,4 @@ export function StatsSlide({ data }: StatsSlideProps) {
       </motion.div>
     </div>
   );
-}
+});

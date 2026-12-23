@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { APPLE_EASE, MaskedLine, REPLAY_SWEEP_EASE } from '../MotionPrimitives';
 import { isVideoSrc } from '../../utils/media';
@@ -41,7 +41,7 @@ function isRealPhoto(src: string): boolean {
  * Matches Screen 5 + Highlight Summary Orbit (Vibrant orange 2-column comparison +
  * living scattered constellation of square & circular photos) from Apple Music Replay '25!
  */
-export function NextChapterSlide({ data, onOpenLightbox }: NextChapterSlideProps) {
+export const NextChapterSlide = memo(function NextChapterSlide({ data, onOpenLightbox }: NextChapterSlideProps) {
   const { stats, nextChapter } = data;
 
   const scatteredPhotos = useMemo(() => {
@@ -256,4 +256,4 @@ export function NextChapterSlide({ data, onOpenLightbox }: NextChapterSlideProps
       </div>
     </div>
   );
-}
+});
