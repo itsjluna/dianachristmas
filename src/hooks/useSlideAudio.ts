@@ -17,8 +17,8 @@ export interface MusicController {
 }
 
 const TARGET_VOLUME = 0.7;
-// Strictly after the 230ms slide swipe settles — zero audio work runs during the swipe!
-const SWIPE_HANDOFF_MS = 320;
+// Runs strictly after the 230ms slide swipe settles — zero audio calls during swipe!
+const SWIPE_HANDOFF_MS = 280;
 
 function toSafeAudioUrl(rawPath: string): string {
   return rawPath
@@ -28,22 +28,19 @@ function toSafeAudioUrl(rawPath: string): string {
 }
 
 /**
- * Ultra-low-overhead full-song looping background audio engine on ONE persistent HTMLAudioElement.
- * - Zero audio IPC / zero volume rAF loops during slide swipe transitions (matching audio-off 0-lag framerate).
- * - Uses coarse 3-step setTimeout fade-in instead of 60Hz rAF volume mutations (avoids Chromium WASAPI IPC stalls).
- * - Uses media fragment `#t=<sec>` + single seek so the browser fetches/decodes once at startSeconds without flushing 0:00.
- * - Cancels intermediate track loads on rapid tapping and keeps iOS Safari first-tap unlock synchronous.
+ * Mobile-optimized single-element full-song looping background audio engine:
+ * - Strictly ONE HTMLAudioElement (zero dual-decoder hardware codec contention on mobile).
+ * - ZERO React state updates / re-renders when switching songs between slides (derives currentTrackSrc).
+ * - Single native src swap (no separate pause -> AudioSession teardown -> play cycle).
+ * - Zero audio IPC during the 230ms visual swipe, with #t=<sec> direct seeking.
  */
 export function useSlideAudio(
   activeTrackSrc: string | undefined,
   fallbackTrackSrc?: string,
   suppressPlayback = false,
-  activeStartSeconds = 0,
-  nextTrackSrc?: string
+  activeStartSeconds = 0
 ): MusicController {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const prefetchAudioRef = useRef<HTMLAudioElement | null>(null);
-  const prefetchedSrcRef = useRef<string | null>(null);
   const loadedSrcRef = useRef<string | null>(null);
   const savedPositionsRef = useRef<Map<string, number>>(new Map());
   const pendingSeekRef = useRef<{ src: string; time: number } | null>(null);
@@ -62,9 +59,8 @@ export function useSlideAudio(
   const [audioAvailable, setAudioAvailable] = useState(
     Boolean(activeTrackSrc || fallbackTrackSrc)
   );
-  const [currentTrackSrc, setCurrentTrackSrc] = useState<string | null>(
-    activeTrackSrc || fallbackTrackSrc || null
-  );
+  // Only set when user manually picks an alternate song on the same slide (e.g. Christmas Songs)
+  const [manualOverrideSrc, setManualOverrideSrc] = useState<string | null>(null);
 
   const clearFades = useCallback(() => {
     for (const id of fadeTimersRef.current) {
@@ -80,17 +76,16 @@ export function useSlideAudio(
     }
   }, []);
 
-  // Lightweight 3-step fade (3 calls total instead of 36+ 60Hz rAF audio.volume IPC calls!)
   const gentleFadeIn = useCallback(
     (audio: HTMLAudioElement) => {
       clearFades();
-      audio.volume = 0.22;
+      audio.volume = 0.25;
       const t1 = window.setTimeout(() => {
-        if (!audio.paused) audio.volume = 0.46;
-      }, 90);
+        if (!audio.paused) audio.volume = 0.5;
+      }, 95);
       const t2 = window.setTimeout(() => {
         if (!audio.paused) audio.volume = TARGET_VOLUME;
-      }, 185);
+      }, 190);
       fadeTimersRef.current = [t1, t2];
     },
     [clearFades]
@@ -132,7 +127,6 @@ export function useSlideAudio(
         applyPendingSeek(el);
       });
       el.addEventListener('canplay', () => {
-        setAudioAvailable((prev) => (prev ? prev : true));
         applyPendingSeek(el);
       });
       el.addEventListener('playing', () => {
@@ -143,7 +137,6 @@ export function useSlideAudio(
       });
       el.addEventListener('play', () => {
         isSwitchingTrackRef.current = false;
-        setAudioAvailable((prev) => (prev ? prev : true));
         setIsPlaying((prev) => (prev ? prev : true));
       });
       el.addEventListener('pause', () => {
@@ -203,7 +196,6 @@ export function useSlideAudio(
       }
 
       const targetSrc = resolveEffectiveTrack(slideTrack);
-      setCurrentTrackSrc((prev) => (prev === targetSrc ? prev : targetSrc));
 
       if (!targetSrc) {
         isSwitchingTrackRef.current = false;
@@ -214,9 +206,8 @@ export function useSlideAudio(
         return;
       }
 
-      // When muted / not playing, don't waste decoder or network resources switching MP3s
       if (!shouldPlay || mutedRef.current) {
-        setAudioAvailable(true);
+        setAudioAvailable((prev) => (prev ? prev : true));
         return;
       }
 
@@ -235,7 +226,6 @@ export function useSlideAudio(
 
         isSwitchingTrackRef.current = true;
         clearFades();
-        audio.pause();
 
         const baseUrl = toSafeAudioUrl(targetSrc);
         const saved = savedPositionsRef.current.get(targetSrc);
@@ -246,9 +236,8 @@ export function useSlideAudio(
         lastStartSecRef.current = { src: targetSrc, start: safeStart };
         pendingSeekRef.current = resumeAt > 0 ? { src: targetSrc, time: resumeAt } : null;
 
-        // Media fragment #t=<sec> lets the browser seek directly on first fetch without decoding 0:00 first
+        // Direct src reassignment transitions the mobile media session in one step (no separate pause teardown)
         audio.src = resumeAt > 0 ? `${baseUrl}#t=${Math.floor(resumeAt)}` : baseUrl;
-        setAudioAvailable((prev) => (prev ? prev : true));
       } else if (startMarkChanged) {
         lastStartSecRef.current = { src: targetSrc, start: safeStart };
         savedPositionsRef.current.delete(targetSrc);
@@ -279,8 +268,9 @@ export function useSlideAudio(
     [applyPendingSeek, clearFades, gentleFadeIn, getAudio, resolveEffectiveTrack]
   );
 
-  // Sync track & startSeconds when active slide changes (skip duplicate sync if debounced handoff is queued)
+  // Reset manual override when slide changes; skip duplicate sync when deferred switch is already queued
   useEffect(() => {
+    setManualOverrideSrc(null);
     if (deferredSwitchRef.current !== null && !suppressPlayback) {
       return;
     }
@@ -292,42 +282,12 @@ export function useSlideAudio(
     );
   }, [activeTrackSrc, suppressPlayback, activeStartSeconds, loadAndMaybePlay]);
 
-  // Quietly prefetch next slide's MP3 metadata well after all entrance animations settle
-  useEffect(() => {
-    const cleanNext = nextTrackSrc?.trim();
-    if (
-      mutedRef.current ||
-      !unlockedRef.current ||
-      !cleanNext ||
-      cleanNext === loadedSrcRef.current ||
-      cleanNext === prefetchedSrcRef.current
-    ) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      if (!prefetchAudioRef.current) {
-        const pre = document.createElement('audio');
-        pre.preload = 'metadata';
-        pre.muted = true;
-        prefetchAudioRef.current = pre;
-      }
-      prefetchedSrcRef.current = cleanNext;
-      prefetchAudioRef.current.src = toSafeAudioUrl(cleanNext);
-    }, 1200);
-
-    return () => window.clearTimeout(timer);
-  }, [nextTrackSrc]);
-
   useEffect(() => {
     return () => {
       clearFades();
       clearDeferredSwitch();
       if (audioRef.current) {
         audioRef.current.pause();
-      }
-      if (prefetchAudioRef.current) {
-        prefetchAudioRef.current.src = '';
       }
     };
   }, [clearFades, clearDeferredSwitch]);
@@ -378,19 +338,20 @@ export function useSlideAudio(
       }
       if (mutedRef.current) return;
 
+      if (immediate && trackSrc) {
+        setManualOverrideSrc(trackSrc);
+      }
+
       const resolvedTarget = resolveEffectiveTrack(trackSrc);
       const isSameTrack = resolvedTarget !== null && loadedSrcRef.current === resolvedTarget;
 
-      // Same track, very first iOS unlock tap, or explicit button click -> run immediately
       if (!unlockedRef.current || immediate || isSameTrack) {
         unlockedRef.current = true;
         loadAndMaybePlay(trackSrc, true, false, startSeconds);
         return;
       }
 
-      // Different song during slide swipe:
-      // Touch ZERO audio properties during the 230ms visual swipe (exact same 0-lag profile as audio off!).
-      // Swap cleanly once the swipe settles; rapid tapping cancels all intermediate swaps.
+      // Zero audio calls and zero React re-renders during the 230ms mobile swipe!
       deferredSwitchRef.current = window.setTimeout(() => {
         deferredSwitchRef.current = null;
         loadAndMaybePlay(trackSrc, true, false, startSeconds);
@@ -408,7 +369,7 @@ export function useSlideAudio(
       mutedRef.current = false;
       unlockedRef.current = true;
       setIsMuted(false);
-      loadAndMaybePlay(activeTrackSrc, true, false, activeStartSeconds);
+      loadAndMaybePlay(manualOverrideSrc ?? activeTrackSrc, true, false, activeStartSeconds);
     } else {
       mutedRef.current = true;
       setIsMuted(true);
@@ -418,7 +379,18 @@ export function useSlideAudio(
       audio.pause();
       setIsPlaying(false);
     }
-  }, [activeTrackSrc, activeStartSeconds, clearDeferredSwitch, clearFades, getAudio, loadAndMaybePlay]);
+  }, [
+    activeTrackSrc,
+    activeStartSeconds,
+    clearDeferredSwitch,
+    clearFades,
+    getAudio,
+    loadAndMaybePlay,
+    manualOverrideSrc,
+  ]);
+
+  const currentTrackSrc =
+    manualOverrideSrc ?? activeTrackSrc ?? loadedSrcRef.current ?? fallbackTrackSrc ?? null;
 
   return useMemo(
     () => ({
