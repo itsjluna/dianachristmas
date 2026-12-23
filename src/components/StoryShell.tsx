@@ -59,8 +59,8 @@ interface SlideMeta {
 
 const slideVariants = {
   enter: (direction: number) => ({
-    opacity: 0,
-    x: direction > 0 ? '56%' : '-56%',
+    opacity: 0.72,
+    x: direction > 0 ? '32%' : '-32%',
   }),
   center: {
     opacity: 1,
@@ -68,7 +68,7 @@ const slideVariants = {
   },
   exit: (direction: number) => ({
     opacity: 0,
-    x: direction > 0 ? '-38%' : '38%',
+    x: direction > 0 ? '-22%' : '22%',
   }),
 };
 
@@ -388,8 +388,6 @@ export function StoryShell({
     lockedAxis: 'none' | 'x' | 'y';
     lastDx: number;
     moved: boolean;
-    stageLeft: number;
-    stageWidth: number;
   } | null>(null);
   const suppressNextClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
@@ -476,33 +474,25 @@ export function StoryShell({
     setActiveChapterPhotoIndex(0);
     setPartnersRevealed(false);
 
-    // Defer neighbor preloading until AFTER the 210ms swipe animation settles
-    // so image decoding never competes with frame 1 of the slide transition!
-    const timer = window.setTimeout(() => {
-      const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
-        (idx) => idx >= 0 && idx < SLIDES.length
-      );
-      const urls = neighborIndices.flatMap((idx) =>
-        getSlideImageSrcs(SLIDES[idx].id, data)
-      );
-      const cache = preloadedImagesRef.current;
-      for (const url of urls) {
-        if (!url || isVideoSrc(url) || cache.has(url)) continue;
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = url;
-        if (typeof img.decode === 'function') {
-          img.decode().catch(() => {});
-        }
-        cache.set(url, img);
-        if (cache.size > 18) {
-          const oldestKey = cache.keys().next().value;
-          if (oldestKey) cache.delete(oldestKey);
-        }
+    // Immediately warm previous + next 2 slides so rapid tapping always hits hot cached images
+    const neighborIndices = [currentIndex - 1, currentIndex + 1, currentIndex + 2].filter(
+      (idx) => idx >= 0 && idx < SLIDES.length
+    );
+    const urls = neighborIndices.flatMap((idx) =>
+      getSlideImageSrcs(SLIDES[idx].id, data)
+    );
+    const cache = preloadedImagesRef.current;
+    for (const url of urls) {
+      if (!url || isVideoSrc(url) || cache.has(url)) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      cache.set(url, img);
+      if (cache.size > 26) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey) cache.delete(oldestKey);
       }
-    }, 280);
-
-    return () => window.clearTimeout(timer);
+    }
   }, [currentIndex, data]);
 
   useEffect(() => {
@@ -561,7 +551,6 @@ export function StoryShell({
       swipeRef.current = null;
       return;
     }
-    const rect = e.currentTarget.getBoundingClientRect();
     swipeRef.current = {
       startX: e.clientX,
       startY: e.clientY,
@@ -569,8 +558,6 @@ export function StoryShell({
       lockedAxis: 'none',
       lastDx: 0,
       moved: false,
-      stageLeft: rect.left,
-      stageWidth: rect.width,
     };
   };
 
@@ -638,11 +625,12 @@ export function StoryShell({
     if (!s.moved && s.lockedAxis === 'none' && elapsedMs < 450 && e.type === 'pointerup') {
       markSuppressClick();
 
-      const tapX = e.clientX - s.stageLeft;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const tapX = e.clientX - rect.left;
       if (currentIndex === 0) {
         music.startPlayback();
         goNext();
-      } else if (tapX < s.stageWidth * 0.5) {
+      } else if (tapX < rect.width * 0.5) {
         goPrev();
       } else {
         goNext();
@@ -987,7 +975,7 @@ export function StoryShell({
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.21, ease: REPLAY_SWEEP_EASE }}
+              transition={{ duration: 0.18, ease: REPLAY_SWEEP_EASE }}
               className="absolute inset-0 h-full w-full will-change-transform"
             >
               {renderSlide()}
