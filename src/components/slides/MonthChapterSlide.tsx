@@ -91,13 +91,13 @@ export function MonthChapterSlide({
         </motion.p>
       </div>
 
-      {/* Crisp Dynamic Slide & Shine Swipe Square Card (No echo effect, zero glitch) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="my-auto pt-3 flex flex-col gap-3.5"
-      >
-        <div className="relative mx-auto w-full aspect-square max-h-[min(324px,39dvh)] max-w-[min(324px,39dvh)]">
+      {/* Crisp Dynamic Slide & Shine Swipe Square Card (only card/arrows/dots intercept taps) */}
+      <div className="my-auto pt-3 flex flex-col gap-3.5">
+        <div
+          data-interactive="true"
+          onClick={(e) => e.stopPropagation()}
+          className="relative mx-auto w-full aspect-square max-h-[min(324px,39dvh)] max-w-[min(324px,39dvh)]"
+        >
           <AnimatePresence mode="wait" custom={photoDir}>
             <motion.div
               key={`${chapter.id}-${current.id}`}

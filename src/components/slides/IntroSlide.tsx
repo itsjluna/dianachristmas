@@ -8,16 +8,9 @@ interface IntroSlideProps {
   onStart: () => void;
 }
 
-export function IntroSlide({ data, onStart }: IntroSlideProps) {
+export function IntroSlide({ data }: IntroSlideProps) {
   return (
-    <div
-      data-interactive="true"
-      onClick={(e) => {
-        e.stopPropagation();
-        onStart();
-      }}
-      className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-black cursor-pointer"
-    >
+    <div className="relative flex h-full w-full flex-col justify-end overflow-hidden bg-black cursor-pointer">
       {/* Full-bleed edge-to-edge cover photo with Replay '25 horizontal optical entry */}
       <motion.img
         src={data.heroCoverPhoto}

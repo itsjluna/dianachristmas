@@ -122,21 +122,19 @@ export function VideoMomentSlide({
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/82"
       />
 
-      {/* Centered Play Button overlay when paused & video is available */}
+      {/* Centered Play Button overlay when paused (only the button intercepts clicks so left/right taps still navigate!) */}
       {!videoFailed && !isPlaying && (
-        <div
-          data-interactive="true"
-          onClick={toggleVideoPlay}
-          className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
-        >
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <motion.button
             type="button"
+            data-interactive="true"
+            onClick={toggleVideoPlay}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             whileTap={{ scale: 0.94 }}
             transition={{ duration: 0.4, ease: APPLE_EASE }}
             aria-label="Play video with sound"
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-black shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition hover:scale-105 cursor-pointer"
+            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-black shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition hover:scale-105 cursor-pointer"
           >
             <Play className="h-7 w-7 fill-current ml-0.5" />
           </motion.button>
@@ -162,11 +160,7 @@ export function VideoMomentSlide({
           {moment.subtitle}
         </motion.p>
 
-        <div
-          data-interactive="true"
-          onClick={(e) => e.stopPropagation()}
-          className="mt-4 flex items-center gap-2.5"
-        >
+        <div className="mt-4 flex items-center gap-2.5">
           {!videoFailed ? (
             <button
               type="button"

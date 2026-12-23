@@ -38,12 +38,8 @@ export function FinaleSlide({ data, onJumpToSlide }: FinaleSlideProps) {
         </h2>
       </div>
 
-      {/* Bottom stats & clean Replay navigation */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative z-20 space-y-4"
-      >
+      {/* Bottom stats & clean Replay navigation (only actual buttons intercept taps) */}
+      <div className="relative z-20 space-y-4">
         <motion.p
           initial={{ opacity: 0, x: 18 }}
           animate={{ opacity: 1, x: 0 }}

@@ -57,12 +57,8 @@ export function LetterGiftSlide({
         )}
       </div>
 
-      {/* Nordic Knit Holiday Letter Card -> Crisp Clean Reading Sheet */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="my-3 flex-1 min-h-0 flex items-center"
-      >
+      {/* Nordic Knit Holiday Letter Card (only the card / opened letter sheet intercepts taps) */}
+      <div className="my-3 flex-1 min-h-0 flex items-center">
         <AnimatePresence mode="wait">
           {!isOpened ? (
             <motion.button
@@ -123,6 +119,9 @@ export function LetterGiftSlide({
           ) : (
             <motion.div
               key="open-letter"
+              data-interactive="true"
+              data-no-swipe="true"
+              onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}

@@ -65,17 +65,15 @@ export function IllustrationGiftSlide({
         )}
       </div>
 
-      {/* Pure Holiday Wrapping Paper Gift Card -> Crisp Rounded Artwork Reveal */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="my-auto pt-3 flex flex-col gap-3.5"
-      >
+      {/* Pure Holiday Wrapping Paper Gift Card (only the card & buttons intercept taps) */}
+      <div className="my-auto pt-3 flex flex-col gap-3.5">
         <motion.div
+          data-interactive="true"
           initial={{ opacity: 0, scale: 0.93, x: 44 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ delay: 0.1, duration: 0.56, ease: REPLAY_SWEEP_EASE }}
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
             if (!isUnwrapped) {
               onUnwrap();
               return;

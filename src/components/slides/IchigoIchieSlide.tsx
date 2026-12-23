@@ -83,12 +83,8 @@ export function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
         </motion.p>
       </div>
 
-      {/* Quiet sign-off & Replay Again button (Matches end of Replay '25 Highlight Reel) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative z-20 space-y-3"
-      >
+      {/* Quiet sign-off & Replay Again button (only button intercepts taps) */}
+      <div className="relative z-20 space-y-3">
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

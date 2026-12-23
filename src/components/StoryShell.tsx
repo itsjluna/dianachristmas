@@ -60,18 +60,15 @@ interface SlideMeta {
 const slideVariants = {
   enter: (direction: number) => ({
     opacity: 0,
-    x: direction > 0 ? 44 : -44,
-    scale: 0.98,
+    x: direction > 0 ? '68%' : '-68%',
   }),
   center: {
     opacity: 1,
-    x: 0,
-    scale: 1,
+    x: '0%',
   },
   exit: (direction: number) => ({
     opacity: 0,
-    x: direction > 0 ? -34 : 34,
-    scale: 0.98,
+    x: direction > 0 ? '-42%' : '42%',
   }),
 };
 
@@ -382,8 +379,16 @@ export function StoryShell({
   const [partnersRevealed, setPartnersRevealed] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [videoAudioPlaying, setVideoAudioPlaying] = useState(false);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
 
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeRef = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+    lockedAxis: 'none' | 'x' | 'y';
+    lastDx: number;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
   const startedFromUnlockRef = useRef(false);
   const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
@@ -413,14 +418,15 @@ export function StoryShell({
       const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
       const nextSlideId = slides[clamped]?.id;
       const nextIsVideo = nextSlideId === 'video-moment';
+      if (clamped !== currentIndex) {
+        setDirection(clamped > currentIndex ? 1 : -1);
+        setCurrentIndex(clamped);
+      }
       music.playTrackImmediately(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
         nextIsVideo,
         nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
       );
-      if (clamped === currentIndex) return;
-      setDirection(clamped > currentIndex ? 1 : -1);
-      setCurrentIndex(clamped);
     },
     [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, music]
   );
@@ -430,13 +436,13 @@ export function StoryShell({
       const nextIdx = currentIndex + 1;
       const nextSlideId = slides[nextIdx]?.id;
       const nextIsVideo = nextSlideId === 'video-moment';
+      setDirection(1);
+      setCurrentIndex(nextIdx);
       music.playTrackImmediately(
         nextSlideId ? data.slideAudio[nextSlideId] : undefined,
         nextIsVideo,
         nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
       );
-      setDirection(1);
-      setCurrentIndex(nextIdx);
     } else if (!isVideoSlide) {
       music.startPlayback();
     }
@@ -447,13 +453,13 @@ export function StoryShell({
       const prevIdx = currentIndex - 1;
       const prevSlideId = slides[prevIdx]?.id;
       const prevIsVideo = prevSlideId === 'video-moment';
+      setDirection(-1);
+      setCurrentIndex(prevIdx);
       music.playTrackImmediately(
         prevSlideId ? data.slideAudio[prevSlideId] : undefined,
         prevIsVideo,
         prevSlideId ? (data.slideAudioStart?.[prevSlideId] ?? 0) : 0
       );
-      setDirection(-1);
-      setCurrentIndex(prevIdx);
     } else if (!isVideoSlide) {
       music.startPlayback();
     }
@@ -507,35 +513,88 @@ export function StoryShell({
   }, [goNext, goPrev, lightboxItem, shareOpen]);
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
     const target = e.target as HTMLElement;
     if (target.closest('[data-interactive="true"]') || target.closest('button, a')) {
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
-    if (clickX < rect.width * 0.28) {
+    if (currentIndex === 0) {
+      music.startPlayback();
+      goNext();
+    } else if (clickX < rect.width * 0.5) {
       goPrev();
     } else {
       goNext();
     }
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (!touch) return;
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, a, input, textarea, [data-no-swipe="true"]')) {
+      swipeRef.current = null;
+      return;
+    }
+    swipeRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      lockedAxis: 'none',
+      lastDx: 0,
+    };
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-    if (!start) return;
-    const touch = e.changedTouches[0];
-    if (!touch) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = swipeRef.current;
+    if (!s) return;
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
 
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    if (s.lockedAxis === 'none') {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        s.lockedAxis = 'x';
+      } else if (Math.abs(dy) > 10) {
+        s.lockedAxis = 'y';
+        swipeRef.current = null;
+        return;
+      } else {
+        return;
+      }
+    }
+
+    if (s.lockedAxis === 'x') {
+      s.lastDx = dx;
+      // Add subtle edge resistance at first/last slide while tracking finger live
+      const atEdge =
+        (currentIndex === 0 && dx > 0) ||
+        (currentIndex === totalSlides - 1 && dx < 0);
+      setDragOffsetX(atEdge ? dx * 0.25 : dx * 0.72);
+    }
+  };
+
+  const finishPointerSwipe = () => {
+    const s = swipeRef.current;
+    swipeRef.current = null;
+    if (!s) return;
+
+    const dx = s.lastDx;
+    setDragOffsetX(0);
+
+    if (s.lockedAxis !== 'x') return;
+
+    const elapsedMs = Math.max(1, performance.now() - s.startTime);
+    const velocity = Math.abs(dx) / elapsedMs; // px per ms
+
+    if (Math.abs(dx) > 36 || (Math.abs(dx) > 18 && velocity > 0.35)) {
+      suppressNextClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 280);
       if (dx < 0) goNext();
       else goPrev();
     }
@@ -555,7 +614,7 @@ export function StoryShell({
           />
         );
       case 'stats':
-        return <StatsSlide data={data} onOpenLightbox={setLightboxItem} />;
+        return <StatsSlide data={data} />;
       case 'week-1':
         return (
           <MonthChapterSlide
@@ -767,9 +826,11 @@ export function StoryShell({
       {/* Authentic Apple Music Replay '25 9:16 Viewport Frame */}
       <div
         onClick={handleStageClick}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="relative h-dvh w-full sm:h-[min(856px,93dvh)] sm:w-[412px] sm:rounded-[44px] sm:ring-1 sm:ring-white/15 sm:shadow-[0_40px_110px_rgba(0,0,0,0.75)] overflow-hidden bg-black select-none"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerSwipe}
+        onPointerCancel={finishPointerSwipe}
+        className="relative h-dvh w-full sm:h-[min(856px,93dvh)] sm:w-[412px] sm:rounded-[44px] sm:ring-1 sm:ring-white/15 sm:shadow-[0_40px_110px_rgba(0,0,0,0.75)] overflow-hidden bg-black select-none touch-pan-y"
       >
         {/* Vibrant Chromatic Replay Color Field (skipped on full-bleed or opaque photo slides for 60fps) */}
         {!activeMeta.fullBleed && !hasOpaqueBgImage && (
@@ -854,21 +915,29 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Slide Content with Authentic Replay '25 Horizontal Momentum Sweep (Pure GPU transform+opacity) */}
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={activeMeta.id}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.34, ease: REPLAY_SWEEP_EASE }}
-            className="relative z-20 h-full w-full will-change-transform"
-          >
-            {renderSlide()}
-          </motion.div>
-        </AnimatePresence>
+        {/* Instant Concurrent Horizontal Swipe Slide Transition (Zero wait delay!) */}
+        <div
+          style={{
+            transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0, 0)` : undefined,
+            transition: dragOffsetX === 0 ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+          }}
+          className="relative z-20 h-full w-full will-change-transform"
+        >
+          <AnimatePresence initial={false} custom={direction}>
+            <motion.div
+              key={activeMeta.id}
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.28, ease: REPLAY_SWEEP_EASE }}
+              className="absolute inset-0 h-full w-full will-change-transform"
+            >
+              {renderSlide()}
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
         {/* Authentic Apple Music Replay '25 Symmetric Bottom Corner Pills (Volume left, Replay right) */}
         <div

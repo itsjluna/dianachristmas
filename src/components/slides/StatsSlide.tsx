@@ -3,58 +3,30 @@ import { motion } from 'framer-motion';
 import { APPLE_EASE, MaskedLine, REPLAY_SWEEP_EASE, RollingNumber } from '../MotionPrimitives';
 import { isVideoSrc } from '../../utils/media';
 import type { WrappedConfig } from '../../data/wrappedData';
-import type { LightboxItem } from '../LightboxModal';
 
 interface StatsSlideProps {
   data: WrappedConfig;
-  onOpenLightbox: (item: LightboxItem) => void;
 }
 
-export function StatsSlide({ data, onOpenLightbox }: StatsSlideProps) {
+interface DisplayTile {
+  src: string;
+  alt: string;
+}
+
+export function StatsSlide({ data }: StatsSlideProps) {
   // Memoize marquee rows so transitions never rebuild tile arrays mid-animation
   const rows = useMemo(() => {
-    const pool: LightboxItem[] = [
-      {
-        src: data.heroCoverPhoto,
-        title: data.coupleTitle,
-        subtitle: data.anniversaryStartLabel,
-        caption: data.heroTagline,
-      },
+    const pool: DisplayTile[] = [
+      { src: data.heroCoverPhoto, alt: data.coupleTitle },
       ...data.chapters.flatMap((m) =>
-        m.photos.map((p) => ({
-          src: p.src,
-          title: p.date,
-          subtitle: p.location ? `${m.monthLabel} · ${p.location}` : m.monthLabel,
-          caption: p.caption,
-        }))
+        m.photos.map((p) => ({ src: p.src, alt: p.date }))
       ),
-      {
-        src: data.scienceNorth.imageSrc,
-        title: data.scienceNorth.title,
-        subtitle: data.scienceNorth.locationLabel,
-        caption: data.scienceNorth.caption,
-      },
-      {
-        src: data.favoritePhoto.imageSrc,
-        title: data.favoritePhoto.title,
-        subtitle: data.favoritePhoto.dateLabel,
-        caption: data.favoritePhoto.caption,
-      },
-      {
-        src: data.songs.chihiro.coverSrc,
-        title: data.songs.chihiro.title,
-        subtitle: data.songs.chihiro.artist,
-        caption: data.songs.chihiro.lyricQuote,
-      },
-      {
-        src: data.songs.jellyfish.coverSrc,
-        title: data.songs.jellyfish.title,
-        subtitle: data.songs.jellyfish.artist,
-        caption: data.songs.jellyfish.lyricQuote,
-      },
+      { src: data.scienceNorth.imageSrc, alt: data.scienceNorth.title },
+      { src: data.favoritePhoto.imageSrc, alt: data.favoritePhoto.title },
+      { src: data.songs.chihiro.coverSrc, alt: data.songs.chihiro.title },
+      { src: data.songs.jellyfish.coverSrc, alt: data.songs.jellyfish.title },
     ];
 
-    // Prioritize real uploaded still photos over SVG placeholders & heavy video decoding inside 36 marquee tiles
     const seen = new Set<string>();
     const uniquePool = pool.filter((item) => {
       if (!item.src || seen.has(item.src)) return false;
@@ -68,7 +40,7 @@ export function StatsSlide({ data, onOpenLightbox }: StatsSlideProps) {
     const activePool =
       realImages.length >= 6 ? realImages : realPool.length >= 6 ? realPool : uniquePool;
 
-    const pickRow = (offset: number, count: number): LightboxItem[] =>
+    const pickRow = (offset: number, count: number): DisplayTile[] =>
       Array.from({ length: count }, (_, i) => activePool[(offset + i) % activePool.length]);
 
     return [
@@ -124,12 +96,8 @@ export function StatsSlide({ data, onOpenLightbox }: StatsSlideProps) {
         </div>
       </div>
 
-      {/* 3-Row Alternating Infinite Horizontal Photo Marquee (GPU-isolated rows for 60fps) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative z-10 my-2.5 flex w-full flex-col gap-[5px] overflow-hidden"
-      >
+      {/* 3-Row Alternating Infinite Horizontal Photo Marquee (Pure display elements — taps navigate slides!) */}
+      <div className="pointer-events-none relative z-10 my-2.5 flex w-full flex-col gap-[5px] overflow-hidden">
         {rows.map((row, rowIdx) => (
           <motion.div
             key={rowIdx}
@@ -146,11 +114,9 @@ export function StatsSlide({ data, onOpenLightbox }: StatsSlideProps) {
               {[0, 1].map((dupIdx) => (
                 <div key={dupIdx} className="flex shrink-0 gap-[5px] pr-[5px]">
                   {row.items.map((tile, idx) => (
-                    <button
+                    <div
                       key={`${rowIdx}-${dupIdx}-${idx}`}
-                      type="button"
-                      onClick={() => onOpenLightbox(tile)}
-                      className="group relative h-[clamp(76px,11.2dvh,100px)] w-[clamp(76px,11.2dvh,100px)] shrink-0 overflow-hidden rounded-[6px] bg-black/20 cursor-pointer"
+                      className="relative h-[clamp(76px,11.2dvh,100px)] w-[clamp(76px,11.2dvh,100px)] shrink-0 overflow-hidden rounded-[6px] bg-black/20"
                     >
                       {isVideoSrc(tile.src) ? (
                         <video
@@ -164,12 +130,12 @@ export function StatsSlide({ data, onOpenLightbox }: StatsSlideProps) {
                       ) : (
                         <img
                           src={tile.src}
-                          alt={tile.title}
+                          alt={tile.alt}
                           decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 select-none"
+                          className="h-full w-full object-cover select-none"
                         />
                       )}
-                    </button>
+                    </div>
                   ))}
                 </div>
               ))}

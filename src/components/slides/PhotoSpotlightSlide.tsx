@@ -122,17 +122,17 @@ export function PhotoSpotlightSlide({
         </motion.p>
       </div>
 
-      {/* Crisp Borderless Square Portrait with Slide & Shine Swipe (No echo effect) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="my-auto pt-3 flex flex-col gap-3.5"
-      >
+      {/* Crisp Borderless Square Portrait (only the portrait itself intercepts taps) */}
+      <div className="my-auto pt-3 flex flex-col gap-3.5">
         <motion.div
+          data-interactive="true"
           initial={{ opacity: 0, scale: 0.93, x: 44 }}
           animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ delay: 0.1, duration: 0.56, ease: REPLAY_SWEEP_EASE }}
-          onClick={openFull}
+          onClick={(e) => {
+            e.stopPropagation();
+            openFull();
+          }}
           className="group relative mx-auto w-full aspect-square max-h-[min(324px,39dvh)] max-w-[min(324px,39dvh)] overflow-hidden rounded-[12px] ring-1 ring-white/22 shadow-[0_22px_50px_rgba(0,0,0,0.3)] cursor-pointer will-change-transform"
         >
           <img

@@ -71,11 +71,7 @@ export function ChristmasSongsSlide({ data, music }: ChristmasSongsSlideProps) {
       </div>
 
       {/* Two Interactive Playable Christmas Song Cards ("Yours" & "Mine") */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative z-20 my-auto flex flex-col gap-3 py-2"
-      >
+      <div className="relative z-20 my-auto flex flex-col gap-3 py-2">
         {tracks.map((track, idx) => {
           const isActiveTrack =
             Boolean(track.audioSrc) && music.currentTrackSrc === track.audioSrc;

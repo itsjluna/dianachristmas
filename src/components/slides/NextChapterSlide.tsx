@@ -217,11 +217,7 @@ export function NextChapterSlide({ data, onOpenLightbox }: NextChapterSlideProps
       </div>
 
       {/* Living 9-Tile Mixed Square + Circular Floating Photo Constellation (Tap any photo to zoom!) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative mt-2 h-[clamp(180px,28dvh,252px)] w-full overflow-visible"
-      >
+      <div className="relative mt-2 h-[clamp(180px,28dvh,252px)] w-full overflow-visible">
         {scatteredPhotos.map(({ slot, item }, idx) => (
           <motion.div
             key={`${item.src}-${idx}`}

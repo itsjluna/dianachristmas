@@ -55,12 +55,8 @@ export function OurSongSlide({ song, music }: OurSongSlideProps) {
         </motion.p>
       </div>
 
-      {/* Authentic Apple Music Replay '25 Top Song Horizontal Filmstrip (No drop shadow on covers) */}
-      <div
-        data-interactive="true"
-        onClick={(e) => e.stopPropagation()}
-        className="relative z-10 my-auto flex w-full flex-col gap-3.5"
-      >
+      {/* Authentic Apple Music Replay '25 Top Song Horizontal Filmstrip (only Play button intercepts taps) */}
+      <div className="relative z-10 my-auto flex w-full flex-col gap-3.5">
         <div className="relative flex w-full items-center justify-center overflow-hidden py-3">
           {/* Flanking left peeking filmstrip cover */}
           <motion.div

@@ -36,12 +36,8 @@ export function PartnersInCrimeSlide({
   };
 
   return (
-    <div
-      data-interactive="true"
-      onClick={handleToggle}
-      className="group relative flex h-full w-full flex-col justify-between overflow-hidden bg-black cursor-pointer"
-    >
-      {/* Fullscreen Before / After Background Image with Replay horizontal sweep */}
+    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-black">
+      {/* Fullscreen Before / After Background Image (tapping anywhere else navigates slides) */}
       <AnimatePresence mode="wait">
         <motion.img
           key={revealed ? `after-${activeSrc}` : `before-${activeSrc}`}
@@ -51,7 +47,7 @@ export function PartnersInCrimeSlide({
           initial={{ opacity: 0, scale: 1.08, x: revealed ? 36 : -36 }}
           animate={{ opacity: 1, scale: 1.02, x: 0 }}
           exit={{ opacity: 0, scale: 0.98, x: revealed ? -28 : 28 }}
-          transition={{ duration: 0.44, ease: REPLAY_SWEEP_EASE }}
+          transition={{ duration: 0.4, ease: REPLAY_SWEEP_EASE }}
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-transform select-none"
         />
       </AnimatePresence>
@@ -64,7 +60,7 @@ export function PartnersInCrimeSlide({
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/86"
       />
 
-      {/* Top row: BEFORE/AFTER status pill + fullscreen zoom */}
+      {/* Top row: BEFORE/AFTER status badge + fullscreen zoom */}
       <div className="relative z-20 flex items-center justify-between px-5 pt-[calc(5.25rem+env(safe-area-inset-top))]">
         <span
           className={`rounded-full px-3.5 py-1 font-accent text-[11px] uppercase tracking-wider shadow-md transition-colors duration-300 ${
@@ -78,6 +74,7 @@ export function PartnersInCrimeSlide({
 
         <button
           type="button"
+          data-interactive="true"
           onClick={(e) => {
             e.stopPropagation();
             onOpenLightbox({
@@ -94,7 +91,7 @@ export function PartnersInCrimeSlide({
         </button>
       </div>
 
-      {/* Bottom editorial text + interactive flip pill (safe clearance above corner pills) */}
+      {/* Bottom editorial text + dedicated Before/After button */}
       <div className="relative z-20 px-6 pb-[calc(4.65rem+env(safe-area-inset-bottom))]">
         <p className="text-[13px] font-medium text-white/85">
           <MaskedLine delay={0.04}>{data.eyebrow}</MaskedLine>
@@ -110,7 +107,7 @@ export function PartnersInCrimeSlide({
             initial={{ opacity: 0, x: 18 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -14 }}
-            transition={{ duration: 0.35, ease: APPLE_EASE }}
+            transition={{ duration: 0.3, ease: APPLE_EASE }}
             className="mt-2 space-y-1"
           >
             <p className="text-[14px] font-medium leading-snug text-white/95">
@@ -125,10 +122,15 @@ export function PartnersInCrimeSlide({
         </AnimatePresence>
 
         <div className="mt-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white text-black px-4 py-2 font-accent text-[12.5px] shadow-xl transition group-hover:scale-105">
+          <button
+            type="button"
+            data-interactive="true"
+            onClick={handleToggle}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-white/92 text-black px-4 py-2.5 font-accent text-[12.5px] shadow-xl transition active:scale-95 cursor-pointer"
+          >
             <Repeat2 className="h-3.5 w-3.5" />
             <span>{revealed ? 'Tap to see before' : data.tapPrompt}</span>
-          </span>
+          </button>
         </div>
       </div>
     </div>
