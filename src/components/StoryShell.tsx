@@ -434,7 +434,6 @@ export function StoryShell({
   const [videoAudioPlaying, setVideoAudioPlaying] = useState(false);
   const [navHintState, setNavHintState] = useState<'visible' | 'fading' | 'hidden'>('visible');
   const navHintDismissedRef = useRef(false);
-  const navStepCountRef = useRef(0);
 
   const stageTrackRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<{
@@ -493,16 +492,6 @@ export function StoryShell({
   }, [autoStartAudio]);
 
   useEffect(() => {
-    const fadeTimer = window.setTimeout(() => {
-      if (!navHintDismissedRef.current) {
-        navHintDismissedRef.current = true;
-        setNavHintState('fading');
-      }
-    }, 5200);
-    return () => window.clearTimeout(fadeTimer);
-  }, []);
-
-  useEffect(() => {
     if (navHintState !== 'fading') return;
     const hideTimer = window.setTimeout(() => {
       setNavHintState('hidden');
@@ -547,10 +536,7 @@ export function StoryShell({
       const leavingPlayingVideo = Boolean(activeVid && !activeVid.paused);
 
       const commitSlide = () => {
-        navStepCountRef.current += 1;
-        if (navStepCountRef.current >= 2 || clamped >= 2) {
-          dismissNavHint();
-        }
+        dismissNavHint();
         setHasNavigated(true);
         setDirection(dir);
         setCurrentIndex(clamped);
@@ -1158,7 +1144,7 @@ export function StoryShell({
           </div>
         </div>
 
-        {/* Subtle first-time pulsating navigation tutorial pill (auto-fades & never blocks taps/swipes) */}
+        {/* First-time pulsating white navigation tutorial pill (stays at top until user navigates, never blocks taps/swipes) */}
         {navHintState !== 'hidden' && (
           <div
             aria-live="polite"
@@ -1168,13 +1154,13 @@ export function StoryShell({
                 : 'opacity-100 translate-y-0 scale-100'
             }`}
           >
-            <div className="replay-pulse-pill inline-flex flex-col items-center gap-0.5 rounded-2xl bg-black/58 px-4 py-2 text-center ring-1 ring-white/40 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-              <div className="flex items-center gap-2 font-accent text-[11.5px] tracking-wide text-white">
-                <ChevronLeft className="h-3.5 w-3.5 text-white/85" />
+            <div className="replay-pulse-pill inline-flex flex-col items-center gap-0.5 rounded-full bg-white px-5 py-2 text-center text-black ring-2 ring-white/80 shadow-[0_14px_38px_rgba(0,0,0,0.42)]">
+              <div className="flex items-center gap-1.5 font-accent text-[11.5px] tracking-wide text-black">
+                <ChevronLeft className="h-3.5 w-3.5 text-black/75" />
                 <span>Tap or swipe to navigate</span>
-                <ChevronRight className="h-3.5 w-3.5 text-white/85" />
+                <ChevronRight className="h-3.5 w-3.5 text-black/75" />
               </div>
-              <p className="text-[10.5px] leading-tight text-white/75">
+              <p className="text-[10px] font-medium leading-tight text-black/65">
                 Left side: back · Right side: next
               </p>
             </div>
