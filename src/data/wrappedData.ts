@@ -194,7 +194,8 @@ export type SlideId =
   | 'vision'
   | 'next-chapter'
   | 'finale'
-  | 'ichigo-ichie';
+  | 'ichigo-ichie'
+  | 'global-recap';
 
 export interface WrappedConfig {
   recipientName: string;
@@ -300,6 +301,7 @@ export const wrappedData: WrappedConfig = {
     "next-chapter": "/media/audio/jan7.mp3",
     "finale": "/media/audio/one-last-kiss.mp3",
     "ichigo-ichie": "/media/audio/one-last-kiss.mp3",
+    "global-recap": "/media/audio/one-last-kiss.mp3",
     "new-friends": "/media/audio/sudbury.mp3"
   },
   "stats": {

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   APPLE_EASE,
   MaskedLine,
@@ -11,7 +11,7 @@ import type { IchigoIchieClosing } from '../../data/wrappedData';
 
 interface IchigoIchieSlideProps {
   closing: IchigoIchieClosing;
-  onReplay: () => void;
+  onNext: () => void;
 }
 
 interface SayingVariant {
@@ -23,7 +23,7 @@ interface SayingVariant {
   isJapanese?: boolean;
 }
 
-export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
+export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onNext }: IchigoIchieSlideProps) {
   const [sayingIndex, setSayingIndex] = useState(0);
 
   const sayings = useMemo<SayingVariant[]>(
@@ -220,11 +220,15 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
 
         <button
           type="button"
-          onClick={onReplay}
+          data-interactive="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            onNext();
+          }}
           className="inline-flex items-center gap-2 rounded-full replay-icon-btn px-5 py-2.5 font-accent text-[13px] text-white transition active:scale-95 cursor-pointer"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>Watch Replay Again</span>
+          <span>See Our 2026 Recap</span>
+          <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

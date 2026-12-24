@@ -23,6 +23,7 @@ import { LetterGiftSlide } from './slides/LetterGiftSlide';
 import { NextChapterSlide } from './slides/NextChapterSlide';
 import { FinaleSlide } from './slides/FinaleSlide';
 import { IchigoIchieSlide } from './slides/IchigoIchieSlide';
+import { GlobalRecapSlide } from './slides/GlobalRecapSlide';
 
 // On-demand lazy chunks keep initial mobile bundle lean and strip DevTextEditor from production
 const LightboxModal = lazy(() =>
@@ -288,6 +289,12 @@ const SLIDES: SlideMeta[] = [
     label: 'Ichigo Ichie',
     fullBleed: true,
     background: '#0E1226',
+  },
+  {
+    id: 'global-recap',
+    label: '2026 Recap',
+    fullBleed: true,
+    background: '#000000',
   },
 ];
 
@@ -1010,10 +1017,17 @@ export function StoryShell({
       case 'finale':
         return <FinaleSlide data={data} onJumpToSlide={goToSlide} />;
       case 'ichigo-ichie':
-      default:
         return (
           <IchigoIchieSlide
             closing={data.ichigoIchie}
+            onNext={goNext}
+          />
+        );
+      case 'global-recap':
+      default:
+        return (
+          <GlobalRecapSlide
+            data={data}
             onReplay={handleReplayFromStart}
           />
         );
