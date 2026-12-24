@@ -435,6 +435,7 @@ export function StoryShell({
 
   const stageTrackRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<{
+    pointerId: number;
     startX: number;
     startY: number;
     startTime: number;
@@ -442,8 +443,7 @@ export function StoryShell({
     lastDx: number;
     moved: boolean;
   } | null>(null);
-  const suppressNextClickRef = useRef(false);
-  const suppressTimerRef = useRef<number | null>(null);
+  const lastPointerNavAtRef = useRef(0);
   const startedFromUnlockRef = useRef(false);
   const preloadedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
@@ -604,30 +604,18 @@ export function StoryShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goNext, goPrev, lightboxItem, shareOpen]);
 
-  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Taps are already handled instantaneously on pointerup; this fallback handles keyboard/assistive clicks
-    if (suppressNextClickRef.current) {
-      suppressNextClickRef.current = false;
-      return;
-    }
-    const target = e.target as HTMLElement;
-    if (target.closest('[data-interactive="true"]') || target.closest('button, a')) {
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    if (currentIndex === 0) {
-      audioEngine.startPlayback();
-      goNext();
-    } else if (clickX < rect.width * 0.5) {
-      goPrev();
-    } else {
-      goNext();
-    }
-  };
-
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Clear any stale drag transform if a prior gesture ended outside the stage
+    if (swipeRef.current !== null) {
+      swipeRef.current = null;
+      const track = stageTrackRef.current;
+      if (track) {
+        track.style.transition = '';
+        track.style.transform = '';
+      }
+    }
     const target = e.target as HTMLElement;
     if (
       target.closest('[data-interactive="true"]') ||
@@ -637,6 +625,7 @@ export function StoryShell({
       return;
     }
     swipeRef.current = {
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       startTime: performance.now(),
@@ -648,17 +637,17 @@ export function StoryShell({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = swipeRef.current;
-    if (!s) return;
+    if (!s || e.pointerId !== s.pointerId) return;
     const dx = e.clientX - s.startX;
     const dy = e.clientY - s.startY;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
       s.moved = true;
     }
 
     if (s.lockedAxis === 'none') {
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         s.lockedAxis = 'x';
-      } else if (Math.abs(dy) > 10) {
+      } else if (Math.abs(dy) > 12) {
         s.lockedAxis = 'y';
         swipeRef.current = null;
         return;
@@ -683,8 +672,8 @@ export function StoryShell({
 
   const finishPointerSwipe = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = swipeRef.current;
+    if (!s || e.pointerId !== s.pointerId) return;
     swipeRef.current = null;
-    if (!s) return;
 
     const dx = s.lastDx;
     const track = stageTrackRef.current;
@@ -693,23 +682,17 @@ export function StoryShell({
       track.style.transform = 'translate3d(0px, 0, 0)';
     }
 
-    const elapsedMs = Math.max(1, performance.now() - s.startTime);
+    if (e.type !== 'pointerup') return;
 
-    const markSuppressClick = () => {
-      suppressNextClickRef.current = true;
-      if (suppressTimerRef.current !== null) {
-        window.clearTimeout(suppressTimerRef.current);
-      }
-      suppressTimerRef.current = window.setTimeout(() => {
-        suppressNextClickRef.current = false;
-        suppressTimerRef.current = null;
-      }, 320);
-    };
+    const now = performance.now();
+    // Prevent ghost double-triggers within the same touch/click burst (e.g. while video tears down)
+    if (now - lastPointerNavAtRef.current < 180) return;
 
-    // 1. Instant tap directly on pointerup (eliminates synthetic click delay on mobile & desktop!)
-    if (!s.moved && s.lockedAxis === 'none' && elapsedMs < 450 && e.type === 'pointerup') {
-      markSuppressClick();
+    const elapsedMs = Math.max(1, now - s.startTime);
 
+    // 1. Single source of truth for taps (stage has no separate onClick, so delayed synthetic clicks can NEVER skip a slide!)
+    if (!s.moved && s.lockedAxis === 'none' && elapsedMs < 600) {
+      lastPointerNavAtRef.current = now;
       const rect = e.currentTarget.getBoundingClientRect();
       const tapX = e.clientX - rect.left;
       if (currentIndex === 0) {
@@ -728,7 +711,7 @@ export function StoryShell({
     // 2. Horizontal swipe commit
     const velocity = Math.abs(dx) / elapsedMs;
     if (Math.abs(dx) > 34 || (Math.abs(dx) > 16 && velocity > 0.32)) {
-      markSuppressClick();
+      lastPointerNavAtRef.current = now;
       if (dx < 0) goNext();
       else goPrev();
     }
@@ -985,7 +968,6 @@ export function StoryShell({
 
       {/* Authentic Apple Music Replay '25 9:16 Viewport Frame */}
       <div
-        onClick={handleStageClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishPointerSwipe}

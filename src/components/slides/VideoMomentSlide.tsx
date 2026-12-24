@@ -43,7 +43,9 @@ export function VideoMomentSlide({
   useEffect(() => {
     const el = videoRef.current;
     return () => {
-      if (el) el.pause();
+      if (el && !el.paused) {
+        el.pause();
+      }
       onPlayingStateChange?.(false);
     };
   }, [onPlayingStateChange]);
