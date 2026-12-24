@@ -446,6 +446,7 @@ export function StoryShell({
     moved: boolean;
   } | null>(null);
   const lastPointerNavAtRef = useRef(0);
+  const lastSlideChangeAtRef = useRef(0);
   const startedFromUnlockRef = useRef(false);
   const activeVideoElRef = useRef<HTMLVideoElement | null>(null);
   const pendingVideoExitRafRef = useRef<number | null>(null);
@@ -536,6 +537,7 @@ export function StoryShell({
       const leavingPlayingVideo = Boolean(activeVid && !activeVid.paused);
 
       const commitSlide = () => {
+        lastSlideChangeAtRef.current = performance.now();
         dismissNavHint();
         setHasNavigated(true);
         setDirection(dir);
@@ -776,6 +778,12 @@ export function StoryShell({
   const handleOpenLetter = useCallback(() => setLetterOpened(true), []);
   const handleCloseLetter = useCallback(() => setLetterOpened(false), []);
   const handleReplayFromStart = useCallback(() => goToSlide(0), [goToSlide]);
+  const handleOpenLightbox = useCallback((item: LightboxItem) => {
+    // 500ms cooldown after any slide change prevents a trailing synthetic click or fast tap
+    // from accidentally maximizing the incoming slide's photo/video
+    if (performance.now() - lastSlideChangeAtRef.current < 500) return;
+    setLightboxItem(item);
+  }, []);
 
   const renderSlide = () => {
     switch (activeMeta.id) {
@@ -794,7 +802,7 @@ export function StoryShell({
           <MonthChapterSlide
             chapter={data.chapters[0]}
             onActivePhotoChange={setActiveChapterPhotoIndex}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'week-2':
@@ -802,7 +810,7 @@ export function StoryShell({
           <MonthChapterSlide
             chapter={data.chapters[1]}
             onActivePhotoChange={setActiveChapterPhotoIndex}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'duo':
@@ -811,7 +819,7 @@ export function StoryShell({
         return (
           <PhotoSpotlightSlide
             spotlight={data.scienceNorth}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'almost-kissed':
@@ -829,7 +837,7 @@ export function StoryShell({
           <PartnersInCrimeSlide
             data={data.partnersInCrime}
             onRevealedChange={setPartnersRevealed}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'week-3':
@@ -837,7 +845,7 @@ export function StoryShell({
           <MonthChapterSlide
             chapter={data.chapters[2]}
             onActivePhotoChange={setActiveChapterPhotoIndex}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'jellyfish':
@@ -853,16 +861,16 @@ export function StoryShell({
           <MonthChapterSlide
             chapter={data.chapters[3]}
             onActivePhotoChange={setActiveChapterPhotoIndex}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'new-friends':
-        return <VisionSlide data={data.newFriends} onOpenLightbox={setLightboxItem} />;
+        return <VisionSlide data={data.newFriends} onOpenLightbox={handleOpenLightbox} />;
       case 'wildwood':
         return (
           <PhotoSpotlightSlide
             spotlight={data.wildwood}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'video-moment':
@@ -882,7 +890,7 @@ export function StoryShell({
           <PhotoSpotlightSlide
             spotlight={data.favoritePhoto}
             fullBleed
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'december':
@@ -890,7 +898,7 @@ export function StoryShell({
           <MonthChapterSlide
             chapter={data.chapters[4]}
             onActivePhotoChange={setActiveChapterPhotoIndex}
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'christmas-songs':
@@ -918,7 +926,7 @@ export function StoryShell({
                 [data.illustrations[0].id]: false,
               }))
             }
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'gift-2':
@@ -938,7 +946,7 @@ export function StoryShell({
                 [data.illustrations[1].id]: false,
               }))
             }
-            onOpenLightbox={setLightboxItem}
+            onOpenLightbox={handleOpenLightbox}
           />
         );
       case 'gift-3':
@@ -952,9 +960,9 @@ export function StoryShell({
           />
         );
       case 'vision':
-        return <VisionSlide data={data.vision} onOpenLightbox={setLightboxItem} />;
+        return <VisionSlide data={data.vision} onOpenLightbox={handleOpenLightbox} />;
       case 'next-chapter':
-        return <NextChapterSlide data={data} onOpenLightbox={setLightboxItem} />;
+        return <NextChapterSlide data={data} onOpenLightbox={handleOpenLightbox} />;
       case 'finale':
         return <FinaleSlide data={data} onJumpToSlide={goToSlide} />;
       case 'ichigo-ichie':
