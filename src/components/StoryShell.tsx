@@ -432,6 +432,9 @@ export function StoryShell({
   const [partnersRevealed, setPartnersRevealed] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [videoAudioPlaying, setVideoAudioPlaying] = useState(false);
+  const [navHintState, setNavHintState] = useState<'visible' | 'fading' | 'hidden'>('visible');
+  const navHintDismissedRef = useRef(false);
+  const navStepCountRef = useRef(0);
 
   const stageTrackRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<{
@@ -490,6 +493,30 @@ export function StoryShell({
   }, [autoStartAudio]);
 
   useEffect(() => {
+    const fadeTimer = window.setTimeout(() => {
+      if (!navHintDismissedRef.current) {
+        navHintDismissedRef.current = true;
+        setNavHintState('fading');
+      }
+    }, 5200);
+    return () => window.clearTimeout(fadeTimer);
+  }, []);
+
+  useEffect(() => {
+    if (navHintState !== 'fading') return;
+    const hideTimer = window.setTimeout(() => {
+      setNavHintState('hidden');
+    }, 360);
+    return () => window.clearTimeout(hideTimer);
+  }, [navHintState]);
+
+  const dismissNavHint = useCallback(() => {
+    if (navHintDismissedRef.current) return;
+    navHintDismissedRef.current = true;
+    setNavHintState('fading');
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (pendingVideoExitRafRef.current !== null) {
         window.cancelAnimationFrame(pendingVideoExitRafRef.current);
@@ -520,6 +547,10 @@ export function StoryShell({
       const leavingPlayingVideo = Boolean(activeVid && !activeVid.paused);
 
       const commitSlide = () => {
+        navStepCountRef.current += 1;
+        if (navStepCountRef.current >= 2 || clamped >= 2) {
+          dismissNavHint();
+        }
         setHasNavigated(true);
         setDirection(dir);
         setCurrentIndex(clamped);
@@ -553,7 +584,7 @@ export function StoryShell({
         commitSlide();
       }
     },
-    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]
+    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, isVideoSlide, dismissNavHint]
   );
 
   const goToSlide = useCallback(
@@ -1126,6 +1157,29 @@ export function StoryShell({
             </div>
           </div>
         </div>
+
+        {/* Subtle first-time pulsating navigation tutorial pill (auto-fades & never blocks taps/swipes) */}
+        {navHintState !== 'hidden' && (
+          <div
+            aria-live="polite"
+            className={`pointer-events-none absolute inset-x-0 top-[calc(5.65rem+env(safe-area-inset-top))] z-30 flex justify-center px-5 transition-all duration-350 ease-out ${
+              navHintState === 'fading'
+                ? 'opacity-0 -translate-y-2 scale-95'
+                : 'opacity-100 translate-y-0 scale-100'
+            }`}
+          >
+            <div className="replay-pulse-pill inline-flex flex-col items-center gap-0.5 rounded-2xl bg-black/58 px-4 py-2 text-center ring-1 ring-white/40 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center gap-2 font-accent text-[11.5px] tracking-wide text-white">
+                <ChevronLeft className="h-3.5 w-3.5 text-white/85" />
+                <span>Tap or swipe to navigate</span>
+                <ChevronRight className="h-3.5 w-3.5 text-white/85" />
+              </div>
+              <p className="text-[10.5px] leading-tight text-white/75">
+                Left side: back · Right side: next
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Pure GPU-Compositor Horizontal Swipe Slide Stage (Zero JS frame stalls, zero mobile backdrop-blur stalls) */}
         <div
