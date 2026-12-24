@@ -150,7 +150,7 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
             onClick={handleNextSaying}
             aria-label={`Change saying language (currently ${activeSaying.language})`}
             title="Switch language"
-            className="replay-pulse-circle flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-white/18 hover:bg-white/28 text-white ring-1 ring-white/55 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition active:scale-90 cursor-pointer"
+            className="replay-pulse-circle flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-white/92 text-black ring-2 ring-white/80 shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition active:scale-90 cursor-pointer"
           >
             <ArrowRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           </button>
