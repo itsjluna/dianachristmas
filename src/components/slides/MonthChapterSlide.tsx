@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, VolumeX } from 'lucide-react';
 import { MaskedLine, ReplayHorizontalSweep } from '../MotionPrimitives';
 import { isVideoSrc } from '../../utils/media';
@@ -24,10 +24,31 @@ export const MonthChapterSlide = memo(function MonthChapterSlide({
 }: MonthChapterSlideProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [photoDir, setPhotoDir] = useState(1);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoBuffering, setVideoBuffering] = useState(false);
+  const cardVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const photos = chapter.photos;
   const safeIndex = activeIndex < photos.length ? activeIndex : 0;
   const current = photos[safeIndex] ?? photos[0];
+  const currentIsVideo = isVideoSrc(current.src);
+
+  // Reset loading overlay when switching cards (and mark ready immediately if already cached)
+  useEffect(() => {
+    if (!currentIsVideo) {
+      setVideoReady(false);
+      setVideoBuffering(false);
+      return;
+    }
+    const el = cardVideoRef.current;
+    if (el && el.readyState >= 2) {
+      setVideoReady(true);
+      setVideoBuffering(false);
+    } else {
+      setVideoReady(false);
+      setVideoBuffering(false);
+    }
+  }, [current.src, currentIsVideo]);
 
   // Quietly warm the remaining photos of this week after entrance settles
   useEffect(() => {
@@ -51,8 +72,6 @@ export const MonthChapterSlide = memo(function MonthChapterSlide({
     setActiveIndex(next);
     onActivePhotoChange?.(next);
   };
-
-  const currentIsVideo = isVideoSrc(current.src);
 
   return (
     <div className="relative flex h-full w-full flex-col justify-between px-5 sm:px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.35rem+env(safe-area-inset-bottom))]">
@@ -104,14 +123,54 @@ export const MonthChapterSlide = memo(function MonthChapterSlide({
             {currentIsVideo ? (
               <>
                 <video
+                  ref={cardVideoRef}
                   src={current.src}
                   autoPlay
                   loop
                   muted
                   playsInline
-                  preload="metadata"
-                  className="h-full w-full object-cover select-none"
+                  preload="auto"
+                  onLoadedData={() => setVideoReady(true)}
+                  onCanPlay={() => setVideoReady(true)}
+                  onPlaying={() => {
+                    setVideoReady(true);
+                    setVideoBuffering(false);
+                  }}
+                  onWaiting={() => setVideoBuffering(true)}
+                  className={`h-full w-full object-cover select-none transition-opacity duration-350 ${
+                    videoReady ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
+
+                {/* Smooth loading shimmer & spinner until the weekly clip is ready to autoplay */}
+                {(!videoReady || videoBuffering) && (
+                  <div
+                    aria-label="Loading video"
+                    className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden transition-opacity duration-300 ${
+                      !videoReady ? 'bg-black/38' : 'bg-black/22'
+                    }`}
+                  >
+                    {!videoReady && (
+                      <div
+                        aria-hidden="true"
+                        className="replay-video-shimmer absolute inset-y-0 -left-1/3 w-2/3"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.14) 50%, transparent 100%)',
+                        }}
+                      />
+                    )}
+                    <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/45 ring-1 ring-white/20">
+                      <span className="replay-video-spinner h-5 w-5 rounded-full border-2 border-white/25 border-t-white" />
+                    </span>
+                    {!videoReady && (
+                      <span className="mt-2.5 rounded-full bg-black/45 px-2.5 py-0.5 font-accent text-[10.5px] tracking-wide text-white/90">
+                        Loading clip…
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 <span className="absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-2.5 py-1 font-accent text-[10.5px] text-white/95">
                   <VolumeX className="h-3 w-3" />
                   <span>Tap for sound</span>

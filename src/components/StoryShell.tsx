@@ -1073,17 +1073,56 @@ export function StoryShell({
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               )}
-              {canPreviewCountdown && onShowCountdown && (
+              {import.meta.env.DEV && canPreviewCountdown && onShowCountdown && (
                 <button
                   type="button"
                   onClick={onShowCountdown}
-                  title="Preview Midnight Lock"
+                  title="Preview Midnight Lock (Dev only)"
                   aria-label="Preview Midnight Lock"
                   className="flex h-7 w-7 items-center justify-center rounded-full replay-icon-btn text-white transition cursor-pointer"
                 >
                   <Lock className="h-3.5 w-3.5" />
                 </button>
               )}
+
+              {/* Compact Apple-style Progress Ring + Slide Counter */}
+              <div
+                aria-label={`Slide ${currentIndex + 1} of ${totalSlides}`}
+                className="inline-flex h-7 items-center gap-1.5 rounded-full replay-icon-btn pl-2 pr-2.5 text-white select-none"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 18 18"
+                  aria-hidden="true"
+                  className="-rotate-90 shrink-0"
+                >
+                  <circle
+                    cx="9"
+                    cy="9"
+                    r="6.5"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.28)"
+                    strokeWidth="2.1"
+                  />
+                  <circle
+                    cx="9"
+                    cy="9"
+                    r="6.5"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeDasharray={40.84}
+                    strokeDashoffset={40.84 * (1 - (currentIndex + 1) / totalSlides)}
+                    className="transition-[stroke-dashoffset] duration-300 ease-out"
+                  />
+                </svg>
+                <span className="font-accent text-[11px] leading-none tabular text-white/95 tracking-wide">
+                  {String(currentIndex + 1).padStart(2, '0')}
+                  <span className="text-white/55">/{totalSlides}</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>
