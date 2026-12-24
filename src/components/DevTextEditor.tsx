@@ -867,6 +867,7 @@ export function DevTextEditor({
           </div>
         );
       case 'finale':
+      case 'global-recap':
         return (
           <div className="space-y-3">
             <Field label="Finale Quote" value={data.finaleQuote} multiline onChange={(v) => update((d) => { d.finaleQuote = v; })} />

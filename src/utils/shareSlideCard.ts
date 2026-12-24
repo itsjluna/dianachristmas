@@ -1227,17 +1227,17 @@ export async function renderSlideToStoryCard(
 
       drawHeaderBlock(
         ctx,
-        `Replay’26 · ${data.anniversaryStartLabel}`,
-        'Our 2026 Recap',
-        undefined,
-        240
+        `Christmas 2026 · ${data.anniversaryStartLabel}`,
+        `Merry Christmas,\n${data.recipientName}.`,
+        `“${data.finaleQuote}”`,
+        220
       );
 
       // Translucent Global Stats Card
       const cardX = 68;
-      const cardY = 520;
+      const cardY = 600;
       const cardW = W - 136;
-      const cardH = 740;
+      const cardH = 720;
       ctx.fillStyle = 'rgba(0,0,0,0.56)';
       roundRectPath(ctx, cardX, cardY, cardW, cardH, 42);
       ctx.fill();
