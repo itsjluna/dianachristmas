@@ -125,35 +125,63 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
                     {activeSaying.hiragana}
                   </p>
                 )}
-                <div className="flex items-center gap-2.5 pt-0.5">
-                  <p className="font-accent text-[13px] sm:text-[14px] tracking-[0.18em] uppercase text-white/75">
-                    {activeSaying.sublabel}
-                  </p>
-                  <span className="inline-flex items-center gap-1" aria-hidden="true">
-                    {sayings.map((item, idx) => (
-                      <span
-                        key={item.code}
-                        className={`h-1 rounded-full transition-all duration-300 ${
-                          idx === sayingIndex ? 'w-3 bg-white/90' : 'w-1 bg-white/35'
-                        }`}
-                      />
-                    ))}
-                  </span>
-                </div>
+                <p className="font-accent text-[13px] sm:text-[14px] tracking-[0.18em] uppercase text-white/75 pt-0.5">
+                  {activeSaying.sublabel}
+                </p>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <button
-            type="button"
-            data-interactive="true"
-            onClick={handleNextSaying}
-            aria-label={`Change saying language (currently ${activeSaying.language})`}
-            title="Switch language"
-            className="replay-pulse-circle flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-white/92 text-black ring-2 ring-white/80 shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition active:scale-90 cursor-pointer"
-          >
-            <ArrowRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-          </button>
+          <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <button
+              type="button"
+              data-interactive="true"
+              onClick={handleNextSaying}
+              aria-label={`Change saying language (${sayingIndex + 1} of ${sayings.length}, currently ${activeSaying.language})`}
+              title="Switch language"
+              className="replay-pulse-circle group relative flex h-[52px] w-[52px] sm:h-[56px] sm:w-[56px] items-center justify-center rounded-full transition active:scale-92 cursor-pointer"
+            >
+              {/* Circular progression border wrapping the white arrow button */}
+              <svg
+                viewBox="0 0 56 56"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+              >
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="25.5"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.28)"
+                  strokeWidth="2.6"
+                />
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="25.5"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeDasharray={160.22}
+                  strokeDashoffset={160.22 * (1 - (sayingIndex + 1) / sayings.length)}
+                  className="transition-[stroke-dashoffset] duration-350 ease-out"
+                />
+              </svg>
+
+              <span className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white group-hover:bg-white/92 text-black shadow-[0_8px_24px_rgba(0,0,0,0.42)] transition">
+                <ArrowRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+              </span>
+            </button>
+
+            <span
+              aria-hidden="true"
+              className="font-accent text-[11px] leading-none tabular tracking-wider text-white/92 select-none"
+            >
+              {sayingIndex + 1}
+              <span className="text-white/55">/{sayings.length}</span>
+            </span>
+          </div>
         </motion.div>
 
         <motion.div
