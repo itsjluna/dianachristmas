@@ -22,7 +22,8 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
         <img
           src={closing.backgroundImageSrc}
           alt={closing.headline}
-          className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] brightness-[0.65] saturate-[1.08] select-none"
+          decoding="async"
+          className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] select-none"
         />
       )}
 
@@ -31,7 +32,7 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
       {/* Rich twilight gradient veil for effortless readability */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#131836]/65 via-black/40 to-black/86"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#131836]/75 via-black/55 to-black/88"
       />
 
       {/* Subtle top eyebrow */}

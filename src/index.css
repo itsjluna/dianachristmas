@@ -282,6 +282,86 @@
   will-change: transform, opacity;
 }
 
+/* Pure GPU-compositor card & element entrances (identical Replay '25 motion, zero JS frame drops!) */
+@keyframes replayCardEnterNext {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, 0, 0) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes replayCardEnterPrev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, 0, 0) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes replaySlideTextIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes replayFilmstripFlank {
+  0% {
+    opacity: 0;
+    transform: translate3d(88px, 0, 0) scale(0.88);
+  }
+  100% {
+    opacity: 0.38;
+    transform: translate3d(0, 0, 0) scale(0.88);
+  }
+}
+
+@keyframes replayCaptionFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.replay-card-enter-next {
+  animation: replayCardEnterNext 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.replay-card-enter-prev {
+  animation: replayCardEnterPrev 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.replay-slide-text-in {
+  animation: replaySlideTextIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.replay-filmstrip-flank {
+  animation: replayFilmstripFlank 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.replay-caption-fade {
+  animation: replayCaptionFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Subtle Apple Music animated waveform */
 @keyframes wavePulse {
   0%, 100% {

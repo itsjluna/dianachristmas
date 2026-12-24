@@ -20,12 +20,13 @@ export const FinaleSlide = memo(function FinaleSlide({ data, onJumpToSlide }: Fi
       <img
         src={data.heroCoverPhoto}
         alt={data.coupleTitle}
-        className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_32%] brightness-[0.68] saturate-[1.15]"
+        decoding="async"
+        className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_32%] select-none"
       />
       <ReplayHorizontalSweep delay={0.08} />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FF6B00]/38 via-black/25 to-black/84"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FF6B00]/42 via-black/42 to-black/88"
       />
 
       {/* Top editorial heading directly on the full-bleed scene */}

@@ -23,12 +23,13 @@ export const HeartCareSlide = memo(function HeartCareSlide({ moment }: HeartCare
           <img
             src={moment.optionalPhotoSrc}
             alt={moment.title}
-            className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] brightness-[0.6] saturate-[1.08] select-none"
+            decoding="async"
+            className="replay-ken-burns pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_35%] select-none"
           />
           <ReplayHorizontalSweep delay={0.1} />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#3A161A]/70 via-black/45 to-black/84"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#3A161A]/78 via-black/58 to-black/88"
           />
         </>
       )}

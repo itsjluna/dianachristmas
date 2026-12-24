@@ -412,32 +412,6 @@ const AudioCornerButton = memo(function AudioCornerButton({
   );
 });
 
-const ConnectedOurSongSlide = memo(function ConnectedOurSongSlide({
-  song,
-  activeTrackSrc,
-  activeStartSec,
-}: {
-  song: WrappedConfig['songs']['chihiro'];
-  activeTrackSrc: string | undefined;
-  activeStartSec: number;
-}) {
-  const music = useAudioState(activeTrackSrc, activeStartSec);
-  return <OurSongSlide song={song} music={music} />;
-});
-
-const ConnectedChristmasSongsSlide = memo(function ConnectedChristmasSongsSlide({
-  data,
-  activeTrackSrc,
-  activeStartSec,
-}: {
-  data: WrappedConfig['christmasSongs'];
-  activeTrackSrc: string | undefined;
-  activeStartSec: number;
-}) {
-  const music = useAudioState(activeTrackSrc, activeStartSec);
-  return <ChristmasSongsSlide data={data} music={music} />;
-});
-
 export function StoryShell({
   data,
   onUpdateData,
@@ -812,7 +786,7 @@ export function StoryShell({
         return <AlmostKissedSlide data={data.almostKissed} />;
       case 'chihiro':
         return (
-          <ConnectedOurSongSlide
+          <OurSongSlide
             song={data.songs.chihiro}
             activeTrackSrc={activeTrackSrc}
             activeStartSec={activeStartSec}
@@ -836,7 +810,7 @@ export function StoryShell({
         );
       case 'jellyfish':
         return (
-          <ConnectedOurSongSlide
+          <OurSongSlide
             song={data.songs.jellyfish}
             activeTrackSrc={activeTrackSrc}
             activeStartSec={activeStartSec}
@@ -888,7 +862,7 @@ export function StoryShell({
         );
       case 'christmas-songs':
         return (
-          <ConnectedChristmasSongsSlide
+          <ChristmasSongsSlide
             data={data.christmasSongs}
             activeTrackSrc={activeTrackSrc}
             activeStartSec={activeStartSec}
