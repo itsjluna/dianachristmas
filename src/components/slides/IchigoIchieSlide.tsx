@@ -1,6 +1,6 @@
-import { memo } from 'react';
-import { motion } from 'framer-motion';
-import { RotateCcw } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import {
   APPLE_EASE,
   MaskedLine,
@@ -14,7 +14,57 @@ interface IchigoIchieSlideProps {
   onReplay: () => void;
 }
 
+interface SayingVariant {
+  code: string;
+  language: string;
+  primary: string;
+  hiragana?: string;
+  sublabel: string;
+  isJapanese?: boolean;
+}
+
 export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onReplay }: IchigoIchieSlideProps) {
+  const [sayingIndex, setSayingIndex] = useState(0);
+
+  const sayings = useMemo<SayingVariant[]>(
+    () => [
+      {
+        code: 'jp',
+        language: 'Japanese',
+        primary: closing.kanji,
+        hiragana: closing.hiragana,
+        sublabel: closing.romaji,
+        isJapanese: true,
+      },
+      {
+        code: 'en',
+        language: 'English',
+        primary: 'Once in a lifetime',
+        sublabel: 'English',
+      },
+      {
+        code: 'fr',
+        language: 'Français',
+        primary: "La rencontre d'une vie",
+        sublabel: 'Français',
+      },
+      {
+        code: 'es',
+        language: 'Español',
+        primary: 'Una vez en la vida',
+        sublabel: 'Español',
+      },
+    ],
+    [closing.kanji, closing.hiragana, closing.romaji]
+  );
+
+  const activeSaying = sayings[sayingIndex] ?? sayings[0];
+
+  const handleNextSaying = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSayingIndex((prev) => (prev + 1) % sayings.length);
+  };
+
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden px-6 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-[calc(4.65rem+env(safe-area-inset-bottom))]">
       {/* Full-size background image */}
@@ -42,24 +92,68 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onRepl
         </p>
       </div>
 
-      {/* Centered-left timeless Japanese + English typographic finale */}
+      {/* Centered-left timeless multilingual saying + headline finale */}
       <div className="relative z-20 my-auto flex flex-col gap-5">
-        {/* Kanji + Hiragana + Romaji lockup */}
+        {/* Multilingual Saying Lockup + Pulsating Responsive Next-Language Arrow */}
         <motion.div
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.14, duration: 0.82, ease: REPLAY_SWEEP_EASE }}
-          className="space-y-1.5"
+          className="flex items-center justify-between gap-3"
         >
-          <p className="font-jp text-[52px] sm:text-[60px] font-medium tracking-[0.12em] leading-none text-white">
-            {closing.kanji}
-          </p>
-          <p className="font-jp text-[16px] sm:text-[18px] tracking-[0.22em] text-white/85">
-            {closing.hiragana}
-          </p>
-          <p className="font-accent text-[14px] tracking-[0.2em] uppercase text-white/75 pt-0.5">
-            {closing.romaji}
-          </p>
+          <div className="min-w-0 flex-1 min-h-[88px] sm:min-h-[96px] flex flex-col justify-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeSaying.code}
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.28, ease: APPLE_EASE }}
+                className="space-y-1.5"
+              >
+                <p
+                  className={
+                    activeSaying.isJapanese
+                      ? 'font-jp text-[46px] sm:text-[58px] font-medium tracking-[0.1em] leading-none text-white'
+                      : 'font-display text-[32px] sm:text-[38px] leading-[1.06] text-white'
+                  }
+                >
+                  {activeSaying.primary}
+                </p>
+                {activeSaying.hiragana && (
+                  <p className="font-jp text-[16px] sm:text-[18px] tracking-[0.22em] text-white/85">
+                    {activeSaying.hiragana}
+                  </p>
+                )}
+                <div className="flex items-center gap-2.5 pt-0.5">
+                  <p className="font-accent text-[13px] sm:text-[14px] tracking-[0.18em] uppercase text-white/75">
+                    {activeSaying.sublabel}
+                  </p>
+                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                    {sayings.map((item, idx) => (
+                      <span
+                        key={item.code}
+                        className={`h-1 rounded-full transition-all duration-300 ${
+                          idx === sayingIndex ? 'w-3 bg-white/90' : 'w-1 bg-white/35'
+                        }`}
+                      />
+                    ))}
+                  </span>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            data-interactive="true"
+            onClick={handleNextSaying}
+            aria-label={`Change saying language (currently ${activeSaying.language})`}
+            title="Switch language"
+            className="replay-pulse-circle flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-white/18 hover:bg-white/28 text-white ring-1 ring-white/55 shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition active:scale-90 cursor-pointer"
+          >
+            <ArrowRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+          </button>
         </motion.div>
 
         <motion.div
