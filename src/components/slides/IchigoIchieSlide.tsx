@@ -227,7 +227,7 @@ export const IchigoIchieSlide = memo(function IchigoIchieSlide({ closing, onNext
           }}
           className="inline-flex items-center gap-2 rounded-full replay-icon-btn px-5 py-2.5 font-accent text-[13px] text-white transition active:scale-95 cursor-pointer"
         >
-          <span>See Our 2026 Recap</span>
+          <span>And Finally</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>

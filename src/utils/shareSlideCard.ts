@@ -1223,85 +1223,46 @@ export async function renderSlideToStoryCard(
         }
       }
 
-      drawScrim(ctx, 0.78, 0.92);
+      drawScrim(ctx, 0.62, 0.84);
 
-      drawHeaderBlock(
-        ctx,
-        `Christmas 2026 · ${data.anniversaryStartLabel}`,
-        `Merry Christmas,\n${data.recipientName}.`,
-        `“${data.finaleQuote}”`,
-        220
-      );
-
-      // Translucent Global Stats Card
-      const cardX = 68;
-      const cardY = 600;
-      const cardW = W - 136;
-      const cardH = 720;
-      ctx.fillStyle = 'rgba(0,0,0,0.56)';
-      roundRectPath(ctx, cardX, cardY, cardW, cardH, 42);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 2.5;
-      roundRectPath(ctx, cardX, cardY, cardW, cardH, 42);
-      ctx.stroke();
-
-      const uniqueSongs = new Set(
-        Object.values(data.slideAudio).filter((src): src is string => Boolean(src && src.trim()))
-      ).size;
-
-      const heroStats = [
-        { v: String(data.stats.daysTogether), l: 'DAYS TOGETHER' },
-        { v: String(uniqueSongs), l: 'SONGS' },
-        { v: `${data.stats.herRoom}·${data.stats.hisRoom}`, l: 'ROOMS' },
-      ];
+      // Subtle top eyebrow
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      heroStats.forEach((s, i) => {
-        const sx = cardX + 48 + i * 296;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `400 72px ${DISPLAY_FONT}`;
-        ctx.fillText(s.v, sx, cardY + 46);
-        ctx.fillStyle = 'rgba(255,255,255,0.72)';
-        ctx.font = `400 24px ${DISPLAY_FONT}`;
-        ctx.fillText(s.l, sx, cardY + 132);
-      });
+      ctx.fillStyle = 'rgba(255,255,255,0.84)';
+      ctx.font = `500 34px ${BODY_FONT}`;
+      ctx.fillText(`Replay’26 · ${data.anniversaryStartLabel}`, 68, 250);
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cardX + 44, cardY + 196);
-      ctx.lineTo(cardX + cardW - 44, cardY + 196);
+      // Centered radial depth behind the heroic closing legend
+      const centerGrad = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 620);
+      centerGrad.addColorStop(0, 'rgba(0,0,0,0.68)');
+      centerGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = centerGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `400 132px ${DISPLAY_FONT}`;
+      ctx.fillText('See you', W / 2, H / 2 - 96);
+      ctx.fillText('next year?', W / 2, H / 2 + 44);
+
+      // Signature pill
+      const pillW = 520;
+      const pillH = 92;
+      const pillX = (W - pillW) / 2;
+      const pillY = H / 2 + 150;
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 46);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2.5;
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 46);
       ctx.stroke();
 
-      const recapItems = [
-        { l: 'TOP SONGS', v: `${data.songs.chihiro.title} · ${data.songs.jellyfish.title}` },
-        { l: 'TOP PLACES', v: 'Sudbury & Toronto' },
-        { l: 'TOP RITUAL', v: 'Strawberry Matcha' },
-        { l: 'TOP VIBE', v: 'Black Cat × Retriever' },
-        { l: 'CO-OP GAME', v: data.stats.gameTitle },
-        { l: `NEXT · ${data.nextChapter.releaseDate}`, v: data.nextChapter.headline },
-      ];
-      recapItems.forEach((item, i) => {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const ix = cardX + 48 + col * 432;
-        const iy = cardY + 240 + row * 158;
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.font = `400 24px ${DISPLAY_FONT}`;
-        ctx.fillText(item.l, ix, iy);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `600 36px ${BODY_FONT}`;
-        drawWrappedText(ctx, item.v, ix, iy + 38, 405, 44, 2);
-      });
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = `400 84px ${DISPLAY_FONT}`;
-      ctx.fillText('See you next year?', 68, H - 350);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.font = `400 42px ${DISPLAY_FONT}`;
-      ctx.fillText('-with love, Joshua.', 68, H - 246);
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.font = `400 44px ${DISPLAY_FONT}`;
+      ctx.fillText('-with love, Joshua.', W / 2, pillY + pillH / 2 + 2);
+      ctx.textAlign = 'left';
       break;
     }
 

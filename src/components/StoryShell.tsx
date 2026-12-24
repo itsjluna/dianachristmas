@@ -21,6 +21,7 @@ import { VisionSlide } from './slides/VisionSlide';
 import { IllustrationGiftSlide } from './slides/IllustrationGiftSlide';
 import { LetterGiftSlide } from './slides/LetterGiftSlide';
 import { NextChapterSlide } from './slides/NextChapterSlide';
+import { FinaleSlide } from './slides/FinaleSlide';
 import { IchigoIchieSlide } from './slides/IchigoIchieSlide';
 import { GlobalRecapSlide } from './slides/GlobalRecapSlide';
 
@@ -278,6 +279,12 @@ const SLIDES: SlideMeta[] = [
     streakStyle: 'vivid',
   },
   {
+    id: 'finale',
+    label: 'Summary',
+    fullBleed: true,
+    background: '#000000',
+  },
+  {
     id: 'ichigo-ichie',
     label: 'Ichigo Ichie',
     fullBleed: true,
@@ -285,7 +292,7 @@ const SLIDES: SlideMeta[] = [
   },
   {
     id: 'global-recap',
-    label: '2026 Recap',
+    label: 'See You Next Year',
     fullBleed: true,
     background: '#000000',
   },
@@ -294,6 +301,7 @@ const SLIDES: SlideMeta[] = [
 function getSlideImageSrcs(id: SlideId, data: WrappedConfig): string[] {
   switch (id) {
     case 'intro':
+    case 'finale':
       return [data.heroCoverPhoto];
     case 'week-1':
       return data.chapters[0]?.photos.slice(0, 2).map((p) => p.src) ?? [];
@@ -1006,6 +1014,8 @@ export function StoryShell({
         return <VisionSlide data={data.vision} onOpenLightbox={handleOpenLightbox} />;
       case 'next-chapter':
         return <NextChapterSlide data={data} onOpenLightbox={handleOpenLightbox} />;
+      case 'finale':
+        return <FinaleSlide data={data} onJumpToSlide={goToSlide} />;
       case 'ichigo-ichie':
         return (
           <IchigoIchieSlide
