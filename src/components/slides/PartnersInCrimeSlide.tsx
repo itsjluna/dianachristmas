@@ -126,7 +126,7 @@ export const PartnersInCrimeSlide = memo(function PartnersInCrimeSlide({
             type="button"
             data-interactive="true"
             onClick={handleToggle}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-white/92 text-black px-4 py-2.5 font-accent text-[12.5px] shadow-xl transition active:scale-95 cursor-pointer"
+            className="replay-pulse-pill inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-white/92 text-black px-4 py-2.5 font-accent text-[12.5px] ring-2 ring-white/75 shadow-xl transition active:scale-95 cursor-pointer"
           >
             <Repeat2 className="h-3.5 w-3.5" />
             <span>{revealed ? 'Tap to see before' : data.tapPrompt}</span>

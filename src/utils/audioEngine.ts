@@ -44,6 +44,7 @@ class SlideAudioEngine {
   private switchToken = 0;
   private raf1: number | null = null;
   private raf2: number | null = null;
+  private deferTimer: number | null = null;
   private fadeTimer: number | null = null;
 
   private activeSlideTrack: string | undefined;
@@ -90,6 +91,10 @@ class SlideAudioEngine {
     if (this.raf2 !== null) {
       window.cancelAnimationFrame(this.raf2);
       this.raf2 = null;
+    }
+    if (this.deferTimer !== null) {
+      window.clearTimeout(this.deferTimer);
+      this.deferTimer = null;
     }
   }
 
@@ -300,7 +305,7 @@ class SlideAudioEngine {
     }
 
     // If a fresh navigation handoff is already scheduled and we're not suppressing, don't duplicate
-    if (this.raf1 !== null || this.raf2 !== null) {
+    if (this.raf1 !== null || this.raf2 !== null || this.deferTimer !== null) {
       if (!suppress) return;
     }
 
@@ -321,7 +326,8 @@ class SlideAudioEngine {
     trackSrc: string | undefined,
     suppress = false,
     startSeconds = 0,
-    immediate = false
+    immediate = false,
+    delayMs = 0
   ) {
     this.clearScheduled();
     const token = ++this.switchToken;
@@ -350,6 +356,15 @@ class SlideAudioEngine {
     if (!this.unlocked || immediate || isSameTrack) {
       this.unlocked = true;
       this.executeLoadAndPlay(trackSrc, true, false, startSeconds, token);
+      return;
+    }
+
+    // When leaving an actively playing <video>, let the 230ms slide-in settle before switching OS audio sessions
+    if (delayMs > 0) {
+      this.deferTimer = window.setTimeout(() => {
+        this.deferTimer = null;
+        this.executeLoadAndPlay(trackSrc, true, false, startSeconds, token);
+      }, delayMs);
       return;
     }
 

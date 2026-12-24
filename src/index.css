@@ -377,6 +377,67 @@
   animation: wavePulse 0.85s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
+/* Explicit GPU-compositor pulsating border rings for key interactive CTA buttons */
+@keyframes replayPulsePillRing {
+  0% {
+    transform: scale(1, 1);
+    opacity: 0.92;
+  }
+  70% {
+    transform: scale(1.11, 1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.11, 1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes replayPulseCircleRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  75% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.replay-pulse-pill {
+  position: relative;
+}
+
+.replay-pulse-pill::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: replayPulsePillRing 1.75s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.replay-pulse-circle {
+  position: relative;
+}
+
+.replay-pulse-circle::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: replayPulseCircleRing 1.75s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 .font-jp {
   font-family: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
 }

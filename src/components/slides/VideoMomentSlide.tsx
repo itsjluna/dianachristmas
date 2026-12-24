@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { motion } from 'framer-motion';
 import { Pause, Play } from 'lucide-react';
 import { APPLE_EASE, MaskedLine } from '../MotionPrimitives';
@@ -7,6 +7,7 @@ import type { VideoMoment } from '../../data/wrappedData';
 interface VideoMomentSlideProps {
   moment: VideoMoment;
   isMuted: boolean;
+  videoElRef?: MutableRefObject<HTMLVideoElement | null>;
   onUnmuteRequest?: () => void;
   onPlayingStateChange?: (playing: boolean) => void;
 }
@@ -14,6 +15,7 @@ interface VideoMomentSlideProps {
 export function VideoMomentSlide({
   moment,
   isMuted,
+  videoElRef,
   onUnmuteRequest,
   onPlayingStateChange,
 }: VideoMomentSlideProps) {
@@ -21,6 +23,13 @@ export function VideoMomentSlide({
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  const assignVideoRef = (el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    if (videoElRef) {
+      videoElRef.current = el;
+    }
+  };
 
   useEffect(() => {
     setVideoReady(false);
@@ -39,16 +48,19 @@ export function VideoMomentSlide({
     }
   }, [isMuted]);
 
-  // Pause cleanly when leaving the slide (never autoplays on enter)
+  // Pause cleanly when leaving the slide (never autoplays on enter; StoryShell resets its playing flag in the same navigation batch)
   useEffect(() => {
     const el = videoRef.current;
     return () => {
       if (el && !el.paused) {
+        el.muted = true;
         el.pause();
       }
-      onPlayingStateChange?.(false);
+      if (videoElRef && videoElRef.current === el) {
+        videoElRef.current = null;
+      }
     };
-  }, [onPlayingStateChange]);
+  }, [videoElRef]);
 
   const toggleVideoPlay = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -91,7 +103,7 @@ export function VideoMomentSlide({
       {/* Full-bleed Background Video (no autoplay; starts with full volume when played) */}
       {!videoFailed && (
         <video
-          ref={videoRef}
+          ref={assignVideoRef}
           src={moment.videoSrc}
           poster={moment.posterSrc}
           loop
@@ -104,6 +116,7 @@ export function VideoMomentSlide({
             onPlayingStateChange?.(!videoRef.current?.muted);
           }}
           onPause={() => {
+            if (videoRef.current?.dataset.exiting === '1') return;
             setIsPlaying(false);
             onPlayingStateChange?.(false);
           }}
@@ -136,7 +149,7 @@ export function VideoMomentSlide({
             whileTap={{ scale: 0.94 }}
             transition={{ duration: 0.4, ease: APPLE_EASE }}
             aria-label="Play video with sound"
-            className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-black shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition hover:scale-105 cursor-pointer"
+            className="replay-pulse-circle pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-black ring-2 ring-white/80 shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition hover:scale-105 cursor-pointer"
           >
             <Play className="h-7 w-7 fill-current ml-0.5" />
           </motion.button>
@@ -167,7 +180,9 @@ export function VideoMomentSlide({
             <button
               type="button"
               onClick={toggleVideoPlay}
-              className="inline-flex items-center gap-2 rounded-full bg-white text-black hover:bg-white/90 px-4 py-2 font-accent text-[12.5px] shadow-lg transition active:scale-95 cursor-pointer"
+              className={`inline-flex items-center gap-2 rounded-full bg-white text-black hover:bg-white/90 px-4 py-2 font-accent text-[12.5px] shadow-lg transition active:scale-95 cursor-pointer ${
+                !isPlaying ? 'replay-pulse-pill ring-2 ring-white/75' : ''
+              }`}
             >
               {isPlaying ? (
                 <>

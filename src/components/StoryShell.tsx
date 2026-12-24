@@ -445,6 +445,8 @@ export function StoryShell({
   } | null>(null);
   const lastPointerNavAtRef = useRef(0);
   const startedFromUnlockRef = useRef(false);
+  const activeVideoElRef = useRef<HTMLVideoElement | null>(null);
+  const pendingVideoExitRafRef = useRef<number | null>(null);
   const preloadedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const slides = SLIDES;
@@ -487,66 +489,96 @@ export function StoryShell({
     }
   }, [autoStartAudio]);
 
-  const goToSlide = useCallback(
-    (nextIndex: number) => {
-      const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
+  useEffect(() => {
+    return () => {
+      if (pendingVideoExitRafRef.current !== null) {
+        window.cancelAnimationFrame(pendingVideoExitRafRef.current);
+        pendingVideoExitRafRef.current = null;
+      }
+    };
+  }, []);
+
+  const navigateToIndex = useCallback(
+    (targetIdx: number, dir: number) => {
+      const clamped = Math.max(0, Math.min(totalSlides - 1, targetIdx));
       const nextSlideId = slides[clamped]?.id;
       const nextIsVideo = nextSlideId === 'video-moment';
-      if (clamped !== currentIndex) {
+      const nextAudio = nextSlideId ? data.slideAudio[nextSlideId] : undefined;
+      const nextStart = nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0;
+
+      if (pendingVideoExitRafRef.current !== null) {
+        window.cancelAnimationFrame(pendingVideoExitRafRef.current);
+        pendingVideoExitRafRef.current = null;
+      }
+
+      if (clamped === currentIndex) {
+        audioEngine.requestTrack(nextAudio, nextIsVideo, nextStart);
+        return;
+      }
+
+      const activeVid = isVideoSlide ? activeVideoElRef.current : null;
+      const leavingPlayingVideo = Boolean(activeVid && !activeVid.paused);
+
+      const commitSlide = () => {
         setHasNavigated(true);
-        setDirection(clamped > currentIndex ? 1 : -1);
+        setDirection(dir);
         setCurrentIndex(clamped);
         setActiveChapterPhotoIndex(0);
         setPartnersRevealed(false);
+        if (isVideoSlide) {
+          setVideoAudioPlaying(false);
+        }
+        // When leaving an actively playing <video>, wait 240ms so the 230ms slide-in animation
+        // runs at full 60fps before switching OS audio sessions back to <audio>
+        audioEngine.requestTrack(
+          nextAudio,
+          nextIsVideo,
+          nextStart,
+          false,
+          leavingPlayingVideo ? 240 : 0
+        );
+      };
+
+      if (leavingPlayingVideo && activeVid) {
+        // Silence & halt hardware video decoding on this frame without flashing the Play overlay,
+        // then commit the next slide on the very next paint frame (~16ms) so video teardown never eats the 230ms slide-in animation!
+        activeVid.dataset.exiting = '1';
+        activeVid.muted = true;
+        activeVid.pause();
+        pendingVideoExitRafRef.current = window.requestAnimationFrame(() => {
+          pendingVideoExitRafRef.current = null;
+          commitSlide();
+        });
+      } else {
+        commitSlide();
       }
-      audioEngine.requestTrack(
-        nextSlideId ? data.slideAudio[nextSlideId] : undefined,
-        nextIsVideo,
-        nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
-      );
     },
-    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart]
+    [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]
+  );
+
+  const goToSlide = useCallback(
+    (nextIndex: number) => {
+      const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
+      navigateToIndex(clamped, clamped >= currentIndex ? 1 : -1);
+    },
+    [currentIndex, totalSlides, navigateToIndex]
   );
 
   const goNext = useCallback(() => {
     if (currentIndex < totalSlides - 1) {
-      const nextIdx = currentIndex + 1;
-      const nextSlideId = slides[nextIdx]?.id;
-      const nextIsVideo = nextSlideId === 'video-moment';
-      setHasNavigated(true);
-      setDirection(1);
-      setCurrentIndex(nextIdx);
-      setActiveChapterPhotoIndex(0);
-      setPartnersRevealed(false);
-      audioEngine.requestTrack(
-        nextSlideId ? data.slideAudio[nextSlideId] : undefined,
-        nextIsVideo,
-        nextSlideId ? (data.slideAudioStart?.[nextSlideId] ?? 0) : 0
-      );
+      navigateToIndex(currentIndex + 1, 1);
     } else if (!isVideoSlide) {
       audioEngine.startPlayback();
     }
-  }, [currentIndex, totalSlides, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]);
+  }, [currentIndex, totalSlides, navigateToIndex, isVideoSlide]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) {
-      const prevIdx = currentIndex - 1;
-      const prevSlideId = slides[prevIdx]?.id;
-      const prevIsVideo = prevSlideId === 'video-moment';
-      setHasNavigated(true);
-      setDirection(-1);
-      setCurrentIndex(prevIdx);
-      setActiveChapterPhotoIndex(0);
-      setPartnersRevealed(false);
-      audioEngine.requestTrack(
-        prevSlideId ? data.slideAudio[prevSlideId] : undefined,
-        prevIsVideo,
-        prevSlideId ? (data.slideAudioStart?.[prevSlideId] ?? 0) : 0
-      );
+      navigateToIndex(currentIndex - 1, -1);
     } else if (!isVideoSlide) {
       audioEngine.startPlayback();
     }
-  }, [currentIndex, slides, data.slideAudio, data.slideAudioStart, isVideoSlide]);
+  }, [currentIndex, navigateToIndex, isVideoSlide]);
 
   // Gently warm all slide images once in staggered idle ticks after mount
   // (zero image preload work ever competes with slide transitions!)
@@ -821,6 +853,7 @@ export function StoryShell({
           <VideoMomentSlide
             moment={data.videoMoment}
             isMuted={videoMuted}
+            videoElRef={activeVideoElRef}
             onUnmuteRequest={handleUnmuteVideo}
             onPlayingStateChange={setVideoAudioPlaying}
           />

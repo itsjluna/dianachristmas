@@ -1,11 +1,5 @@
 import { memo } from 'react';
-import { motion } from 'framer-motion';
-import {
-  APPLE_EASE,
-  MaskedLine,
-  REPLAY_SWEEP_EASE,
-  ReplayHorizontalSweep,
-} from '../MotionPrimitives';
+import { MaskedLine, ReplayHorizontalSweep } from '../MotionPrimitives';
 import type { HeartCareMoment } from '../../data/wrappedData';
 
 interface HeartCareSlideProps {
@@ -34,7 +28,7 @@ export const HeartCareSlide = memo(function HeartCareSlide({ moment }: HeartCare
         </>
       )}
 
-      {/* Left-aligned sincere header */}
+      {/* Left-aligned sincere header (pure GPU CSS entrances — silky even right after video teardown) */}
       <div className="relative z-20">
         <p className="text-[13px] font-medium text-white/85">
           <MaskedLine delay={0.04}>{moment.eyebrow}</MaskedLine>
@@ -42,44 +36,34 @@ export const HeartCareSlide = memo(function HeartCareSlide({ moment }: HeartCare
         <h2 className="mt-0.5 font-display text-[38px] sm:text-[44px] leading-[1.02] text-white">
           <MaskedLine delay={0.11}>{moment.title}</MaskedLine>
         </h2>
-        <motion.p
-          initial={{ opacity: 0, x: 14 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2, duration: 0.55, ease: APPLE_EASE }}
-          className="mt-1.5 text-[14px] leading-snug text-white/88"
+        <p
+          style={{ animationDelay: '180ms' }}
+          className="replay-slide-text-in mt-1.5 text-[14px] leading-snug text-white/88"
         >
           {moment.subtitle}
-        </motion.p>
+        </p>
       </div>
 
       {/* Clean Editorial Tribute directly on background */}
       <div className="relative z-20 my-auto space-y-4 border-y border-white/28 py-5">
         {moment.paragraphs.map((paragraph, idx) => (
-          <motion.p
+          <p
             key={idx}
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              delay: 0.2 + idx * 0.11,
-              duration: 0.58,
-              ease: REPLAY_SWEEP_EASE,
-            }}
-            className="text-[14.5px] sm:text-[15px] leading-[1.6] text-white/95"
+            style={{ animationDelay: `${190 + idx * 95}ms` }}
+            className="replay-slide-text-in text-[14.5px] sm:text-[15px] leading-[1.6] text-white/95"
           >
             {paragraph}
-          </motion.p>
+          </p>
         ))}
       </div>
 
       {/* Tender sign-off */}
-      <motion.p
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.54, duration: 0.58, ease: APPLE_EASE }}
-        className="relative z-20 font-display text-[19px] leading-snug text-white"
+      <p
+        style={{ animationDelay: '480ms' }}
+        className="replay-caption-fade relative z-20 font-display text-[19px] leading-snug text-white"
       >
         {moment.closingNote}
-      </motion.p>
+      </p>
     </div>
   );
 });
