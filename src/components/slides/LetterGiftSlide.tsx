@@ -120,9 +120,6 @@ export const LetterGiftSlide = memo(function LetterGiftSlide({
           ) : (
             <motion.div
               key="open-letter"
-              data-interactive="true"
-              data-no-swipe="true"
-              onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
@@ -139,8 +136,11 @@ export const LetterGiftSlide = memo(function LetterGiftSlide({
               </div>
 
               <div
-                onPointerDown={(e) => e.stopPropagation()}
-                className="apple-scroll flex-1 overflow-y-auto px-6 py-6 space-y-4"
+                data-scroll-area="true"
+                onScroll={(e) => {
+                  e.currentTarget.dataset.lastScrollAt = String(performance.now());
+                }}
+                className="apple-scroll flex-1 overflow-y-auto px-6 py-6 space-y-4 touch-pan-y"
               >
                 <p className="font-display text-[22px] text-[#1D1612]">
                   {letter.salutation}

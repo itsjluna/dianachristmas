@@ -444,6 +444,9 @@ export function StoryShell({
     lockedAxis: 'none' | 'x' | 'y';
     lastDx: number;
     moved: boolean;
+    scrollArea: HTMLElement | null;
+    startScrollTop: number;
+    wasMomentumScrolling: boolean;
   } | null>(null);
   const lastPointerNavAtRef = useRef(0);
   const lastSlideChangeAtRef = useRef(0);
@@ -675,14 +678,20 @@ export function StoryShell({
       swipeRef.current = null;
       return;
     }
+    const scrollArea = target.closest('[data-scroll-area="true"]') as HTMLElement | null;
+    const lastScrollAt = scrollArea ? Number(scrollArea.dataset.lastScrollAt || 0) : 0;
+    const now = performance.now();
     swipeRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startTime: performance.now(),
+      startTime: now,
       lockedAxis: 'none',
       lastDx: 0,
       moved: false,
+      scrollArea,
+      startScrollTop: scrollArea ? scrollArea.scrollTop : 0,
+      wasMomentumScrolling: Boolean(scrollArea && lastScrollAt > 0 && now - lastScrollAt < 220),
     };
   };
 
@@ -691,6 +700,20 @@ export function StoryShell({
     if (!s || e.pointerId !== s.pointerId) return;
     const dx = e.clientX - s.startX;
     const dy = e.clientY - s.startY;
+
+    // Inside scrollable reading areas (e.g. opened letter): never hijack drags into horizontal slide swipes,
+    // and use a strict 7px threshold so scrolling/dragging is never confused with a navigation tap
+    if (s.scrollArea) {
+      if (
+        Math.abs(dx) > 7 ||
+        Math.abs(dy) > 7 ||
+        Math.abs(s.scrollArea.scrollTop - s.startScrollTop) > 2
+      ) {
+        s.moved = true;
+      }
+      return;
+    }
+
     if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
       s.moved = true;
     }
@@ -740,6 +763,31 @@ export function StoryShell({
     if (now - lastPointerNavAtRef.current < 180) return;
 
     const elapsedMs = Math.max(1, now - s.startTime);
+
+    // Inside a scrollable reading sheet (opened letter): only a crisp, stationary tap navigates
+    if (s.scrollArea) {
+      const endDx = Math.abs(e.clientX - s.startX);
+      const endDy = Math.abs(e.clientY - s.startY);
+      const scrollDelta = Math.abs(s.scrollArea.scrollTop - s.startScrollTop);
+      if (
+        !s.moved &&
+        !s.wasMomentumScrolling &&
+        endDx <= 7 &&
+        endDy <= 7 &&
+        scrollDelta <= 2 &&
+        elapsedMs < 400
+      ) {
+        lastPointerNavAtRef.current = now;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const tapX = e.clientX - rect.left;
+        if (tapX < rect.width * 0.5) {
+          goPrev();
+        } else {
+          goNext();
+        }
+      }
+      return;
+    }
 
     // 1. Single source of truth for taps (stage has no separate onClick, so delayed synthetic clicks can NEVER skip a slide!)
     if (!s.moved && s.lockedAxis === 'none' && elapsedMs < 600) {
