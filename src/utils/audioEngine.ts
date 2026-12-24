@@ -338,6 +338,9 @@ class SlideAudioEngine {
     }
 
     if (immediate && trackSrc) {
+      // Explicit Play click on a track card always unmutes so paused tracks can be played again
+      this.muted = false;
+      this.emit({ isMuted: false });
       this.manualOverrideTrack = trackSrc;
     } else {
       this.manualOverrideTrack = null;
