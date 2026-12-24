@@ -823,8 +823,24 @@ export function StoryShell({
 
   const handleToggleVideoMute = useCallback(() => setVideoMuted((prev) => !prev), []);
   const handleUnmuteVideo = useCallback(() => setVideoMuted(false), []);
-  const handleOpenLetter = useCallback(() => setLetterOpened(true), []);
+  const handleOpenLetter = useCallback(() => {
+    if (performance.now() - lastSlideChangeAtRef.current < 500) return;
+    setLetterOpened(true);
+  }, []);
   const handleCloseLetter = useCallback(() => setLetterOpened(false), []);
+  const handleUnwrapGift = useCallback((giftId: string) => {
+    if (performance.now() - lastSlideChangeAtRef.current < 500) return;
+    setUnwrappedGifts((prev) => ({
+      ...prev,
+      [giftId]: true,
+    }));
+  }, []);
+  const handleRewrapGift = useCallback((giftId: string) => {
+    setUnwrappedGifts((prev) => ({
+      ...prev,
+      [giftId]: false,
+    }));
+  }, []);
   const handleReplayFromStart = useCallback(() => goToSlide(0), [goToSlide]);
   const handleOpenLightbox = useCallback((item: LightboxItem) => {
     // 500ms cooldown after any slide change prevents a trailing synthetic click or fast tap
@@ -962,18 +978,8 @@ export function StoryShell({
           <IllustrationGiftSlide
             gift={data.illustrations[0]}
             isUnwrapped={Boolean(unwrappedGifts[data.illustrations[0].id])}
-            onUnwrap={() =>
-              setUnwrappedGifts((prev) => ({
-                ...prev,
-                [data.illustrations[0].id]: true,
-              }))
-            }
-            onRewrap={() =>
-              setUnwrappedGifts((prev) => ({
-                ...prev,
-                [data.illustrations[0].id]: false,
-              }))
-            }
+            onUnwrap={() => handleUnwrapGift(data.illustrations[0].id)}
+            onRewrap={() => handleRewrapGift(data.illustrations[0].id)}
             onOpenLightbox={handleOpenLightbox}
           />
         );
@@ -982,18 +988,8 @@ export function StoryShell({
           <IllustrationGiftSlide
             gift={data.illustrations[1]}
             isUnwrapped={Boolean(unwrappedGifts[data.illustrations[1].id])}
-            onUnwrap={() =>
-              setUnwrappedGifts((prev) => ({
-                ...prev,
-                [data.illustrations[1].id]: true,
-              }))
-            }
-            onRewrap={() =>
-              setUnwrappedGifts((prev) => ({
-                ...prev,
-                [data.illustrations[1].id]: false,
-              }))
-            }
+            onUnwrap={() => handleUnwrapGift(data.illustrations[1].id)}
+            onRewrap={() => handleRewrapGift(data.illustrations[1].id)}
             onOpenLightbox={handleOpenLightbox}
           />
         );
@@ -1226,6 +1222,14 @@ export function StoryShell({
         {/* Pure GPU-Compositor Horizontal Swipe Slide Stage (Zero JS frame stalls, zero mobile backdrop-blur stalls) */}
         <div
           ref={stageTrackRef}
+          onClickCapture={(e) => {
+            // Swallow any trailing synthetic click from the previous slide's pointerup so incoming
+            // gift boxes, buttons, or photo cards can NEVER auto-open or auto-trigger on slide entry
+            if (performance.now() - lastSlideChangeAtRef.current < 450) {
+              e.stopPropagation();
+              e.preventDefault();
+            }
+          }}
           className="replay-stage-blur-guard relative z-20 h-full w-full will-change-transform"
         >
           <div
