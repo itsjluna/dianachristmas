@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Lock } from 'lucide-react';
 import { APPLE_EASE, MaskedLine, ReplayHorizontalSweep } from './MotionPrimitives';
 import type { WrappedConfig } from '../data/wrappedData';
+import { parseLocalUnlockDate } from '../utils/unlockTime';
 
 interface CountdownLockProps {
   data: WrappedConfig;
@@ -36,16 +37,25 @@ export function CountdownLock({
   onUnlock,
   canPreviewUnlock = import.meta.env.DEV,
 }: CountdownLockProps) {
-  const targetDate = useMemo(() => new Date(data.unlockDateLocal), [data.unlockDateLocal]);
+  const targetDate = useMemo(
+    () => parseLocalUnlockDate(data.unlockDateLocal),
+    [data.unlockDateLocal]
+  );
   const [remaining, setRemaining] = useState<TimeRemaining>(() => getTimeRemaining(targetDate));
 
   const isMidnightReached = remaining.totalMs <= 0;
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setRemaining(getTimeRemaining(targetDate));
-    }, 1000);
-    return () => window.clearInterval(id);
+    const sync = () => setRemaining(getTimeRemaining(targetDate));
+    sync();
+    const id = window.setInterval(sync, 500);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
   }, [targetDate]);
 
   const timeUnits = [
@@ -139,7 +149,7 @@ export function CountdownLock({
               transition={{ delay: 0.25, duration: 0.6, ease: APPLE_EASE }}
               whileTap={{ scale: 0.97 }}
               onClick={onUnlock}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white text-black px-6 py-3.5 font-accent text-[15px] shadow-xl transition hover:bg-white/92 cursor-pointer"
+              className="replay-pulse-pill mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white text-black px-6 py-3.5 font-accent text-[15px] ring-2 ring-white/80 shadow-xl transition hover:bg-white/92 cursor-pointer"
             >
               <span>Open Replay’26</span>
               <ArrowRight className="h-4 w-4" />

@@ -438,7 +438,7 @@ export const wrappedData: WrappedConfig = {
           "src": "/media/video/whatsapp-video-2026-12-23-at-03-05-05-2.mp4",
           "caption": "Club hopping, matching makeup, and approximately one million beers.",
           "date": "October 31",
-          "location": "\"The grand\" was a scam LMAO"
+          "location": "\"The grand\""
         },
         {
           "id": "w3-4",
@@ -454,8 +454,8 @@ export const wrappedData: WrappedConfig = {
       "monthLabel": "Week 4",
       "monthShort": "WK 4",
       "chapterNumber": "04",
-      "eyebrow": "Canada · Week 04",
-      "headline": "I Love You",
+      "eyebrow": "Canada - Week 04",
+      "headline": "\"I Love You\"",
       "subheadline": "Pan de muerto, hockey game, making Stargaze,  & saying I love you.",
       "meshColors": [
         "#1E8A74",
@@ -487,7 +487,7 @@ export const wrappedData: WrappedConfig = {
         },
         {
           "id": "w4-4",
-          "src": "/media/photos/whatsapp-image-2026-12-23-at-04-35-57.jpeg",
+          "src": "/media/photos/whatsapp-image-2026-12-24-at-12-35-53.jpeg",
           "caption": "And then we said I love you to each other. ¡Oooorale!",
           "date": "Week 4",
           "location": "Sudbury"
@@ -525,7 +525,7 @@ export const wrappedData: WrappedConfig = {
         },
         {
           "id": "m3-3",
-          "src": "/media/photos/month3-3.svg",
+          "src": "/media/photos/whatsapp-image-2026-12-24-at-21-17-56.jpeg",
           "caption": "Even apart this Christmas Eve, you are still the first person on my mind at midnight.",
           "date": "December 24",
           "location": "Christmas Eve"
@@ -581,7 +581,7 @@ export const wrappedData: WrappedConfig = {
       {
         "rank": 3,
         "title": "Playing piano together",
-        "detail": "Okay, this one was entirely my fault. I could've made a move.",
+        "detail": "Okay, this one was entirely my fault. I could've done it.",
         "location": "Laurentian Residence"
       },
       {
@@ -675,7 +675,7 @@ export const wrappedData: WrappedConfig = {
     "caption": "Fack ermano, I think I'm obsessed."
   },
   "christmasSongs": {
-    "eyebrow": "Take a Breather · Holiday Mix",
+    "eyebrow": "Take a Breather - Holiday Mix",
     "title": "Rest here, weary traveler",
     "message": "I know you're a bit of a workaholic, and you've had a lot on your plate lately, so here's your reminder to take a break, relax, and listen to our favorite Christmas songs. ",
     "herSong": {
@@ -698,7 +698,7 @@ export const wrappedData: WrappedConfig = {
   },
   "vision": {
     "eyebrow": "My Favorite Artist",
-    "title": "You got the vision",
+    "title": "You got the vision, the wandavision.",
     "subtitle": "\"When I see your face, I hope that I can think of something brilliant to say\"",
     "caption": "",
     "imageSrc": "/media/photos/whatsapp-image-2026-12-23-at-14-58-57.jpeg"
@@ -723,16 +723,16 @@ export const wrappedData: WrappedConfig = {
       "id": "illustration-2",
       "giftNumber": 2,
       "totalGifts": 3,
-      "title": "Digital Illustration II",
+      "title": "You're my Jellyfish",
       "subtitle": "Second Christmas Gift",
-      "imageSrc": "/media/illustrations/illustration-2.svg",
-      "artistNote": "A second piece I made just for you — from your December 17 golden retriever, Stargaze partner, and future film composer.",
+      "imageSrc": "/media/illustrations/jellyfish.jpg",
+      "artistNote": "\"We're just two kids in a crowded room\"",
       "meshColors": [
         "#4281B5",
         "#75AFD0",
         "#2E5F8C"
       ],
-      "downloadFileName": "diana-christmas-illustration-2.svg"
+      "downloadFileName": "diana-christmas-illustration-2.jpg"
     }
   ],
   "letter": {
@@ -743,14 +743,32 @@ export const wrappedData: WrappedConfig = {
     "salutation": "Dearest Diana,",
     "dateLabel": "December 25, 2026",
     "paragraphs": [
-      "Merry Christmas, my love. Looking back at October 13 — stepping onto the same flight from Mexico and the same bus from Toronto to Sudbury — it still feels unreal how four weeks together changed my entire year.",
-      "From Science North and getting drunk on salsa night in Week 1, to Downtown Toronto, your cool hat, Snoopy at Wonderland, strawberry matcha at Tim Hortons, and the maple syrup farm in Week 2 — every day with you felt like a movie.",
-      "Then came Week 3: playing Chihiro on the piano right before our first kiss, La Casa Mexicana, club hopping, and matching Halloween clown makeup — and Week 4 with pan de muerto, the hockey game, building Stargaze side by side, sleeping together in Rooms 201 & 244, and finally saying I love you.",
-      "Most of all, I will never forget how you stayed right by my side when my heart condition made me feel sick. Watching how strong you have been recovering from surgery this December makes me love you even more. Rest well, heal completely, and know I am always here.",
-      "I made these two illustrations and this Replay for you because you deserve things built with time and love. I cannot wait for January 7 — my favorite Aries black cat director and her golden retriever composer, ready to make our short film together."
+      "¡Aloooooo!\n¡HolAp!",
+      "Truth is I wasn't sure what tone to maintain throughout this letter, whether to make it more whimsical or more intense, and how many bad jokes I could fit into it without making it exhausting to read. So, as per usual, I think I'll try to take the most nuanced approach possible to the text you're about to read, although, cleaaaarly, I always end up being “un gatito”.",
+      "This year has been the best year of my life, and when I say that it's not just an expression. It's something I'm genuinely convinced of. And I'm also convinced that you've been the best part of this whole year.",
+      "I've been thinking lately about what you told me one afternoon in Sudbury, about whether we would be having a similar conversation, whether at some point in our lives we would have eventually met, and whether we would feel what we feel right now if things in both our lives had happened any other way.",
+      "I like to think that, among the infinite possibilities that exist, there is room for many versions of us together. That, somehow, we always end up finding each other. Perhaps, somewhere out there, there's a version of us that has known each other for a long time, and another one that did dare to kiss you that first weekend in Sudbury. There might also be another version of us where we still haven't met, where we're still looking for each other every day, without knowing it, without being aware of the unique encounter that has yet to take place.",
+      "And then there's us, our version, the only one we have, the one that spent entire days wondering whether the other actually liked them or not, the one writing this letter right now and the one reading it.",
+      "You know that I’m one of those that thinks “what is meant to happen will occur” inevitably. And when I say this, because you've already heard me say this exact phrase so many times, I don't mean that we had to meet inevitably in Sudbury, that everything was meant to happen the way it did, or that somehow, we're tied to some strange absence of free will that we're unable to perceive.",
+      "What I mean by \"What is meant to happen will occur\" is that the things we are somehow bound to experience will find us, sooner or later. Just like we found each other. And when I kissed you for the first time, that's what it felt like. I felt like I had been waiting all my life for that kiss, without even knowing, until it happened.",
+      "And when we were sleeping together, when we got drunk and way too horny sometimes, I felt it, all the time. There's a quote that I really love, and I think it perfectly describes what I'm trying to say.",
+      "\"I think my soul loved you long before I knew you.\"",
+      "The thing is, I feel like we were bound to meet each other, one way or another. We just didn't know it.",
+      "There's a little anecdote I haven't told you yet. And I want to end this letter by telling you about it. It's from one of the nights we slept together, the day we missed Aron's class, hahaha.",
+      "That day, we woke up a little late, but the bus hadn't left yet. I remember getting up, half asleep, and looking at the ceiling while we were lying in bed and you were talking to Tobi, who was saying that we still had time to catch the bus. I got it wrong and thought we had database class, so I told you we should stay in bed and sleep a little longer.",
+      "Two important things here.",
+      "The first one you already know: cleaaaaarly I was wrong, and we missed the class of the best professor at Cambrian College. Sorry, not sorry, Aron.",
+      "The second is that there was one exact moment, which must have lasted about 30 seconds, when, as I turned to look at the window of your room, I experienced the most intense déjà vu I've ever had out of all the ones I've experienced while spending time with you.",
+      "It was an almost absolute feeling of certainty that I had already lived through that exact moment. And within that feeling, within that instant, something made me feel like I needed to ask you to stay in bed and sleep a little longer. Because I felt like I had already made that exact same request to you before, on that very same day, countless times, without even knowing it.",
+      "Aaaaand that's why we missed Aron's class, hahahaha.",
+      "When I'm with you, I always want to give you the best of me.\nWhen I'm with you, I feel like the sun never sets.\nWhen you're with me, you're my star.\nAnd you’re burning.\nAnd subtlety escapes me.\nAnd words slip away from me.\nAnd nothing is ever enough\nBecause I've always loved you.\nI just haven't always known it.\nBecause I like to think.\nThat somewhere out there.\nWe get caught finding each other countless times.\nAlways without knowing why.\nUntil it happens.\nUntil our lips meet.",
+      "Diana",
+      "When you're with me, I feel like we met an eternity ago.\nYet, despite our infinite encounters,\nDespite my many déjà vus,\nThis is the one that matters the most.",
+      "\"Ichigo, ichie.\"",
+      "Love you, always, more than you will ever know.\nAnd not only do I think I always will,\nbut I think I always have."
     ],
-    "signOff": "Merry Christmas, always yours,",
-    "signature": "Me"
+    "signOff": "Feliz Navidad a mi gato negro fav <3",
+    "signature": "-Joshua"
   },
   "nextChapter": {
     "eyebrow": "Up Next · January 7, 2027",
@@ -772,14 +790,14 @@ export const wrappedData: WrappedConfig = {
     "kanji": "一期一会",
     "hiragana": "",
     "romaji": "ichigo ichie",
-    "meaning": "I know I've said this before, but I think I was meant to go to Canada, just so I could meet you. ",
+    "meaning": "Cleeearly, I'm dying to kiss you right now, so that's the first thing I'm doing when we see each other again.",
     "signOff": "Here's to the first of many Christmases together. ",
     "backgroundImageSrc": "/media/photos/cover.jpg"
   },
   "slideAudioStart": {
     "heart-care": 45,
     "favorite-photo": 50,
-    "next-chapter": 35,
+    "next-chapter": 45,
     "science-north": 30,
     "almost-kissed": 30,
     "december": 55,

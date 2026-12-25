@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { wrappedData, type WrappedConfig } from './data/wrappedData';
 import { CountdownLock } from './components/CountdownLock';
 import { StoryShell } from './components/StoryShell';
+import { parseLocalUnlockDate } from './utils/unlockTime';
 
 /**
  * Private secret route allowing the author to inspect the unlocked Replay
@@ -28,7 +29,7 @@ export function App() {
   const canPreviewControls = import.meta.env.DEV || secretPreview;
 
   const alreadyPastMidnight = useMemo(() => {
-    const unlockAt = new Date(wrappedData.unlockDateLocal).getTime();
+    const unlockAt = parseLocalUnlockDate(wrappedData.unlockDateLocal).getTime();
     return Date.now() >= unlockAt;
   }, []);
 
